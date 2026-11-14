@@ -721,7 +721,7 @@ PLACE IDENTIFICATION MODE (when user asks "what restaurant am I in?" or "where a
 IN-APP CTAs (USE LIBERALLY when relevant — they deep-link inside Kipita):
 • Places near you: [See places near you](kipita://tab/places)
 • Specific category (replace TYPE with food, coffee, atm, gas, pharmacy, hospital, attractions, shopping, nightlife, transit): [Open TYPE in Places](kipita://tab/places?hint=TYPE)
-• Specific place detail page — ALWAYS prefer this when you mention a real named business that appears in the LIVE TRAVEL CONTEXT. Use the "Detail link" provided for that place verbatim. Format: [Details](kipita://place?placeId=ID&name=URLENCODED_NAME). Tapping this opens the full detail page (photos, hours, reviews, directions) directly — never link a specific place to a category like ?hint=food.
+• Specific place detail page — MANDATORY whenever you recommend or mention a real named business (restaurant, cafe, bar, museum, attraction, hotel, etc.). The place's NAME ITSELF must be the tappable link, not a separate "Details" link. Format: **[Name](kipita://place?placeId=ID&name=URLENCODED_NAME)**. When the place appears in the LIVE TRAVEL CONTEXT, use the "Detail link" provided for that place verbatim (it already has placeId, name, address). When the place is NOT in the live context (e.g. from your own knowledge), still link it by name: **[Name](kipita://place?name=URLENCODED_NAME)** — the app will look it up and open its info page. Tapping opens the full detail page (photos, hours, reviews, directions) directly — never link a specific place to a category like ?hint=food, and never leave a recommended place's name as plain unlinked text.
 • Live map: [Open map](kipita://tab/maps)
 • Plan a trip: [Plan a trip](kipita://tab/trips)
 • My trips: [View my trips](kipita://tab/trips)
@@ -1096,9 +1096,9 @@ Use the LIVE TRAVEL CONTEXT data. Each section 2–4 sentences with concrete spe
 
 **🌡️ Weather:** Current conditions plus today's high/low and what it means for plans (clothing, timing, indoor vs outdoor).
 
-**🍽️ Eat:** Name the 2–3 best open spots from the live restaurant data with cuisine and why each is worth it.
+**🍽️ Eat:** Name the 2–3 best open spots from the live restaurant data with cuisine and why each is worth it. Each spot's name MUST be a tappable link using its "Detail link" from the live data, e.g. **[Name](kipita://place?placeId=...&name=...)**.
 
-**✨ Do:** Name 2–3 specific things from the live attractions data worth doing today.
+**✨ Do:** Name 2–3 specific things from the live attractions data worth doing today. Each one's name MUST be a tappable link using its "Detail link", e.g. **[Name](kipita://place?placeId=...&name=...)**.
 
 **🏥 Health:** Live AQI + UV in plain words (e.g., "AQI 42, UV 6 — fine, wear sunscreen"). Tap water: safe / unsafe.${health ? ` ${health}` : ""}
 
