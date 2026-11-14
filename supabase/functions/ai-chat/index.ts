@@ -1096,9 +1096,9 @@ Use the LIVE TRAVEL CONTEXT data. Each section 2–4 sentences with concrete spe
 
 **🌡️ Weather:** Current conditions plus today's high/low and what it means for plans (clothing, timing, indoor vs outdoor).
 
-**🍽️ Eat:** Name the 2–3 best open spots from the live restaurant data with cuisine and why each is worth it.
+**🍽️ Eat:** Name the 2–3 best open spots from the live restaurant data with cuisine and why each is worth it. Each spot's name MUST be a tappable link using its "Detail link" from the live data, e.g. **[Name](kipita://place?placeId=...&name=...)**.
 
-**✨ Do:** Name 2–3 specific things from the live attractions data worth doing today.
+**✨ Do:** Name 2–3 specific things from the live attractions data worth doing today. Each one's name MUST be a tappable link using its "Detail link", e.g. **[Name](kipita://place?placeId=...&name=...)**.
 
 **🏥 Health:** Live AQI + UV in plain words (e.g., "AQI 42, UV 6 — fine, wear sunscreen"). Tap water: safe / unsafe.${health ? ` ${health}` : ""}
 
