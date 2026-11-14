@@ -388,11 +388,21 @@ function MessageBubble({
           ? 'bg-card border border-border text-foreground rounded-bl-sm'
           : 'bg-kipita-red text-white rounded-br-sm'
       }`}>
-        {msg.text.split(/(\*\*\[.*?\]\(.*?\)\*\*|\*\*.*?\*\*|\[.*?\]\(.*?\))/g).map((part, i) => {
+        {msg.text.split(/(\*\*\[[^\]]*?\]\([^)]*?\)\*\*|\*\*[\s\S]*?\*\*|\[[^\]]*?\]\([^)\s]*?\))/g).map((part, i) => {
           const boldLink = part.match(/^\*\*\[(.+?)\]\((.+?)\)\*\*$/);
           if (boldLink) return <span key={i}>{renderLink(boldLink[1], boldLink[2], true)}</span>;
           const bold = part.match(/^\*\*(.+?)\*\*$/);
-          if (bold) return <strong key={i}>{bold[1]}</strong>;
+          if (bold) {
+            const inner = bold[1].split(/(\[[^\]]+?\]\([^)\s]+?\))/g);
+            return (
+              <strong key={i}>
+                {inner.map((seg, j) => {
+                  const l = seg.match(/^\[(.+?)\]\((.+?)\)$/);
+                  return l ? <span key={j}>{renderLink(l[1], l[2], true)}</span> : <span key={j}>{seg}</span>;
+                })}
+              </strong>
+            );
+          }
           const link = part.match(/^\[(.+?)\]\((.+?)\)$/);
           if (link) return <span key={i}>{renderLink(link[1], link[2])}</span>;
           return <span key={i}>{part}</span>;
