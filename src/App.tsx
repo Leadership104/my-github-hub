@@ -1,5 +1,11 @@
 import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import { ToastHost } from './lib/toast';
+import { getInterface, INTERFACE_EVENT, setInterface } from './lib/interfacePref';
+import { SharedAppContext } from './lib/sharedApp';
+import { normalizeTripIds } from './lib/sharedTrips';
+import { useTripSync } from './lib/useTripSync';
+import { Switch } from './wander/ui';
+const WanderRoot = lazy(() => import('./wander/WanderRoot'));
 import { useI18n, SUPPORTED_LANGUAGES, type LangCode } from './i18n';
 import { useLocation, useWeather, useCryptoPrices, useMetalPrices, useBTCMerchants, useTravelSafety, preciseReverseGeocode } from './hooks';
 import type { ForecastDay } from './hooks';
@@ -110,6 +116,7 @@ export default function App() {
   const [trips, setTrips] = useState<Trip[]>(loadTrips);
 
   const saveTrips = useCallback((updated: Trip[]) => {
+    updated = normalizeTripIds(updated);
     setTrips(updated);
     localStorage.setItem('kip_trips', JSON.stringify(updated));
   }, []);
@@ -134,6 +141,9 @@ export default function App() {
   const [editSaving, setEditSaving] = useState(false);
   const { t, lang, setLang } = useI18n();
   const { user, profile, signOut, refreshProfile } = useAuth();
+  const tripSync = useTripSync(user?.id, trips, setTrips);
+  const [interfaceMode, setInterfaceMode] = useState(getInterface);
+  useEffect(() => { const sync = () => setInterfaceMode(getInterface()); window.addEventListener(INTERFACE_EVENT, sync); return () => window.removeEventListener(INTERFACE_EVENT, sync); }, []);
   const NAV_LABELS: Partial<Record<TabId, string>> = {
     home: t('nav.home'), ai: t('nav.ai'), trips: t('nav.travel'), places: t('nav.places'),
   };
@@ -492,8 +502,10 @@ export default function App() {
     ? PRESET_LOCATIONS.filter(l => l.name.toLowerCase().includes(locationSearch.toLowerCase()))
     : PRESET_LOCATIONS;
 
+  const shared = { location: { lat, lng, name: locationName, fullAddress, countryCode }, updateLocation, trips, saveTrips, syncTrips: tripSync.flush, tripsReady: tripSync.ready };
+  if (interfaceMode === 'wander') return <SharedAppContext.Provider value={shared}><Suspense fallback={<ScreenLoader />}><WanderRoot /></Suspense></SharedAppContext.Provider>;
   return (
-    <div className="flex flex-col h-dvh overflow-hidden bg-background">
+    <SharedAppContext.Provider value={shared}><div className="flex flex-col h-dvh overflow-hidden bg-background">
       <ToastHost />
 
       {/* Top Bar */}
@@ -840,7 +852,7 @@ export default function App() {
       {showProfile && (
         <>
           <div className="fixed inset-0 z-[150]" onClick={() => { setShowProfile(false); setShowLangPicker(false); }} />
-          <div className="absolute top-[76px] right-2 bg-card border border-border rounded-kipita shadow-lg min-w-[260px] max-w-[300px] z-[200] overflow-hidden">
+          <div className="absolute top-[76px] right-2 bg-card border border-border rounded-kipita shadow-lg min-w-[260px] max-w-[300px] z-[200] max-h-[calc(100dvh-90px)] overflow-y-auto">
             <div className="flex items-center gap-3 p-4">
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover" />
@@ -881,6 +893,7 @@ export default function App() {
                   className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium hover:bg-muted transition-colors">
                   <span className="ms text-lg text-muted-foreground">storefront</span> Business Account
                 </button>
+                <div className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium"><span>Wander Guide interface</span><Switch label="Wander Guide interface" checked={false} onChange={() => setInterface('wander')} /></div>
                 <hr className="border-border" />
                 <div className="px-4 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Tutorials</div>
                 <button
@@ -1056,6 +1069,6 @@ export default function App() {
           onClose={() => setActiveTour(null)}
         />
       )}
-    </div>
+    </div></SharedAppContext.Provider>
   );
 }

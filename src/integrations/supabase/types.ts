@@ -129,6 +129,39 @@ export type Database = {
           },
         ]
       }
+      group_messages: {
+        Row: {
+          created_at: string
+          group_id: string
+          id: string
+          message: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_id: string
+          id?: string
+          message: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          id?: string
+          message?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_messages_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_photos: {
         Row: {
           caption: string | null
@@ -366,6 +399,7 @@ export type Database = {
           notes: string | null
           start_date: string | null
           title: string
+          trip_data: Json | null
           user_id: string
         }
         ComputedFields: never
@@ -378,6 +412,7 @@ export type Database = {
           notes?: string | null
           start_date?: string | null
           title: string
+          trip_data?: Json | null
           user_id?: string
         }
         Update: {
@@ -389,6 +424,7 @@ export type Database = {
           notes?: string | null
           start_date?: string | null
           title?: string
+          trip_data?: Json | null
           user_id?: string
         }
         Relationships: [

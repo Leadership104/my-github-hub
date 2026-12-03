@@ -37,6 +37,9 @@ export interface Booking {
 
 export interface Trip {
   id: string;
+  title?: string;
+  groupId?: string;
+  ownerId?: string;
   dest: string;
   country: string;
   emoji: string;
@@ -62,6 +65,7 @@ export interface Trip {
 
 export interface ItineraryItem {
   id: string;
+  place?: string;
   day: number;
   time: string;
   title: string;

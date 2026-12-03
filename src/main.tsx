@@ -10,6 +10,8 @@ import ResetPasswordScreen from './auth/ResetPasswordScreen';
 import OAuthConsentScreen from './auth/OAuthConsentScreen';
 import kipitaSplash from './assets/kipita-splash.jpeg';
 
+import { getInterface } from './lib/interfacePref';
+
 const CONSENT_PATH = '/.lovable/oauth/consent';
 
 function AuthGate() {
@@ -50,7 +52,7 @@ function AuthGate() {
   // MCP / OAuth consent: requires a real session (guest mode is not enough).
   if (onConsentPath) return session ? <OAuthConsentScreen /> : <AuthScreen />;
 
-  if (!session && !guest) return <AuthScreen />;
+  if (!session && !guest && getInterface() !== 'wander') return <AuthScreen />;
   if (session && !profile?.onboarded) return <OnboardingScreen />;
   return <App />;
 }
@@ -67,7 +69,9 @@ function Root() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const rootElement = document.getElementById('root');
+if (!rootElement) throw new Error('App root is missing');
+ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <Root />
   </React.StrictMode>

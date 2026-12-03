@@ -173,7 +173,7 @@ export function buildTrip(opts: {
   }
 
   return {
-    id: Date.now().toString(),
+    id: crypto.randomUUID(),
     dest: opts.dest,
     country: opts.country,
     emoji: pickEmoji(opts.dest, opts.country),

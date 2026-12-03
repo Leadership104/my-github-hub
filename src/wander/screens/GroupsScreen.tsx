@@ -14,7 +14,8 @@ export default function GroupsScreen() {
     if (error) throw error; return data;
   });
   const invites = useAsync(user?.email ? `invites:${user.id}` : null, async () => {
-    const { data, error } = await supabase.from('group_invites').select('id,group_id,status,email').eq('status', 'pending').ilike('email', user!.email!);
+    if (!user?.email) return [];
+    const { data, error } = await supabase.from('group_invites').select('id,group_id,status,email').eq('status', 'pending').ilike('email', user.email);
     if (error) throw error; return data;
   });
   if (!user) return <AppShell title="Groups"><SignInNeeded what="groups" /></AppShell>;

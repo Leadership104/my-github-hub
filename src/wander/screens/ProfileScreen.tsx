@@ -10,7 +10,7 @@ export function InterfaceCard() {
   return (
     <Card className="mt-4">
       <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="min-w-0"><span className="block font-semibold">Wander Guide interface</span><span className="text-muted-foreground">Turn off to go back to the original Kipita look. Your account and data stay the same.</span></span>
+        <span className="min-w-0"><span className="block font-semibold">Wander Guide interface</span></span>
         <Switch label="Wander Guide interface" checked onChange={(v) => { if (!v) setInterface('classic'); }} />
       </div>
     </Card>
@@ -23,7 +23,8 @@ export default function ProfileScreen() {
   const [f, setF] = useState({ display_name: '', home_city: '', notify_email: true });
   const [pw, setPw] = useState('');
   const extra = useAsync(user ? `prof-extra:${user.id}` : null, async () => {
-    const { data } = await supabase.from('profiles').select('notify_email,avatar_url').eq('user_id', user!.id).maybeSingle();
+    if (!user) return { notify_email: true, avatar: undefined };
+    const { data } = await supabase.from('profiles').select('notify_email,avatar_url').eq('user_id', user.id).maybeSingle();
     let avatar = data?.avatar_url ?? undefined;
     if (avatar && !avatar.startsWith('http')) avatar = (await supabase.storage.from('avatars').createSignedUrl(avatar, 3600)).data?.signedUrl;
     return { notify_email: data?.notify_email ?? true, avatar };
@@ -32,6 +33,7 @@ export default function ProfileScreen() {
   if (!user) return (
     <AppShell title="Settings">
       <Card><p className="font-semibold">You're browsing as a guest</p><p className="mt-1 text-sm text-muted-foreground">Sign in to save trips, join groups and edit your profile.</p><Button className="mt-3" onClick={() => go({ name: 'auth' })}>Sign in</Button></Card>
+      <Button variant="outline" className="mt-4 w-full justify-start" onClick={() => go({ name: 'business' })}>Business Account</Button>
       <InterfaceCard />
     </AppShell>
   );
@@ -65,6 +67,7 @@ export default function ProfileScreen() {
         <div className="flex items-center justify-between text-sm">Email me about invites and trips<Switch label="Email me about invites and trips" checked={f.notify_email} onChange={(v) => setF({ ...f, notify_email: v })} /></div>
         <Button onClick={save}>Save profile</Button>
       </Card>
+      <Button variant="outline" className="mt-4 w-full justify-start" onClick={() => go({ name: 'business' })}>Business Account</Button>
       <InterfaceCard />
       <Card className="mt-4 space-y-2">
         <p className="font-semibold">Change password</p>

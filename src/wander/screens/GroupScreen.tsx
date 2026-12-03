@@ -9,19 +9,21 @@ export default function GroupScreen({ id }: { id: string }) {
   const { go } = useNav();
   const [email, setEmail] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [message, setMessage] = useState('');
   const q = useAsync(user ? `group:${id}` : null, async () => {
-    const [g, m, inv, trips, photos] = await Promise.all([
+    const [g, m, inv, trips, photos, messages] = await Promise.all([
       supabase.from('groups').select('*').eq('id', id).single(),
       supabase.from('group_members').select('user_id,role').eq('group_id', id),
       supabase.from('group_invites').select('id,email,status').eq('group_id', id).eq('status', 'pending'),
       supabase.from('trips').select('id,title,destination,start_date').eq('group_id', id),
       supabase.from('group_photos').select('id,path,caption,user_id').eq('group_id', id).order('created_at', { ascending: false }),
+      supabase.from('group_messages').select('id,user_id,message,created_at').eq('group_id',id).order('created_at').limit(100),
     ]);
     if (g.error) throw g.error;
     const ids = (m.data ?? []).map((x) => x.user_id);
     const { data: profiles } = await supabase.from('profiles').select('user_id,display_name').in('user_id', ids);
     const ph = await Promise.all((photos.data ?? []).map(async (p) => ({ ...p, url: (await supabase.storage.from('group-photos').createSignedUrl(p.path, 3600)).data?.signedUrl })));
-    return { group: g.data, members: (m.data ?? []).map((x) => ({ ...x, name: profiles?.find((p) => p.user_id === x.user_id)?.display_name ?? 'Traveler' })), invites: inv.data ?? [], trips: trips.data ?? [], photos: ph };
+    return { group: g.data, members: (m.data ?? []).map((x) => ({ ...x, name: profiles?.find((p) => p.user_id === x.user_id)?.display_name ?? 'Traveler' })), invites: inv.data ?? [], trips: trips.data ?? [], photos: ph, messages: messages.data || [] };
   });
   if (!user) return <AppShell title="Group"><SignInNeeded what="groups" /></AppShell>;
   if (q.loading && !q.data) return <AppShell title="Group"><Card>Loading…</Card></AppShell>;
@@ -67,6 +69,7 @@ export default function GroupScreen({ id }: { id: string }) {
         <div className="flex items-center justify-between"><p className="font-semibold">Photos</p><label className="cursor-pointer text-sm text-primary">{uploading ? 'Uploading…' : 'Add photo'}<input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ''; }} /></label></div>
         {d.photos.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">No photos yet.</p> : <div className="mt-3 grid grid-cols-3 gap-2">{d.photos.map((p) => p.url && <a key={p.id} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt={p.caption ?? 'Group photo'} className="aspect-square w-full rounded-lg object-cover" /></a>)}</div>}
       </Card>
+      <Card className="mt-4"><p className="font-semibold">Group chat</p><div className="my-3 space-y-3">{d.messages.map(m=><div key={m.id} className="rounded-md bg-muted p-3"><p className="text-xs text-muted-foreground">{d.members.find(x=>x.user_id===m.user_id)?.name || 'Traveler'}</p><p className="text-sm">{m.message}</p></div>)}</div><form className="flex gap-2" onSubmit={async e=>{e.preventDefault();if(!message.trim())return;const {error}=await supabase.from('group_messages').insert({group_id:id,user_id:user.id,message:message.trim()});if(error)return toast.error(error.message);setMessage('');q.refetch();}}><Input required placeholder="Type a message…" value={message} onChange={e=>setMessage(e.target.value)} /><Button>Send</Button></form></Card>
       {isOwner && <button onClick={deleteGroup} className="mt-4 text-sm text-w-danger">Delete group</button>}
     </AppShell>
   );

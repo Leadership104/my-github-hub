@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSharedApp } from '@/lib/sharedApp';
+import { preciseReverseGeocode } from '@/hooks';
 import { supabase } from '@/integrations/supabase/client';
 
 export async function wander<T = any>(action: string, body: Record<string, unknown> = {}): Promise<T> {
@@ -14,58 +16,33 @@ export function useAsync<T>(key: string | null, fn: () => Promise<T>) {
   const [loading, setLoading] = useState(!!key && !cache.has(key));
   const [error, setError] = useState<Error | null>(null);
   const fnRef = useRef(fn); fnRef.current = fn;
+  const activeKey = useRef(key); activeKey.current = key;
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const run = useCallback(async () => {
     if (!key) return;
     setLoading(true); setError(null);
-    try { const v = await fnRef.current(); cache.set(key, v); setData(v); }
-    catch (e) { setError(e as Error); }
-    finally { setLoading(false); }
+    try { const v = await fnRef.current(); cache.set(key, v); if (mounted.current && activeKey.current === key) setData(v); }
+    catch (e) { if (mounted.current && activeKey.current === key) setError(e as Error); }
+    finally { if (mounted.current && activeKey.current === key) setLoading(false); }
   }, [key]);
   useEffect(() => {
     if (!key) { setData(undefined); setLoading(false); return; }
     if (cache.has(key)) { setData(cache.get(key) as T); setLoading(false); return; }
-    run();
+    setData(undefined); run();
   }, [key, run]);
   const refetch = useCallback(() => { if (key) cache.delete(key); return run(); }, [key, run]);
   return { data, loading, error, refetch };
 }
 
 export type Coords = { lat: number; lng: number };
-const FALLBACK: Coords = { lat: 40.7128, lng: -74.006 };
-const LOC_KEY = 'kipita-wander-location';
-const GEO: PositionOptions = { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 };
-
-export function setManualLocation(loc: Coords | null) {
-  if (loc) localStorage.setItem(LOC_KEY, JSON.stringify(loc)); else localStorage.removeItem(LOC_KEY);
-  window.dispatchEvent(new Event(LOC_KEY));
-}
 export function requestExactLocation(): Promise<Coords> {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error("Your browser doesn't support location."));
-    navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5) }),
-      (e) => reject(new Error(e.code === 1 ? 'Location access is blocked. Allow location for this site in your browser settings, then try again.' : "Couldn't get your location. Please try again.")),
-      GEO,
-    );
+    if (!navigator.geolocation) return reject(new Error('Location is not supported.'));
+    navigator.geolocation.getCurrentPosition(p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }), () => reject(new Error('Please allow location access, or search for an address.')), { enableHighAccuracy: true, timeout: 15000 });
   });
 }
-export function useLocation() {
-  const [coords, setCoords] = useState<Coords>(FALLBACK);
-  useEffect(() => {
-    let watch: number | undefined;
-    const load = () => {
-      if (watch !== undefined) { navigator.geolocation.clearWatch(watch); watch = undefined; }
-      const saved = localStorage.getItem(LOC_KEY);
-      if (saved) { try { setCoords(JSON.parse(saved)); return; } catch { /* ignore */ } }
-      if (!navigator.geolocation) return;
-      watch = navigator.geolocation.watchPosition((p) => setCoords({ lat: +p.coords.latitude.toFixed(3), lng: +p.coords.longitude.toFixed(3) }), () => {}, GEO);
-    };
-    load();
-    window.addEventListener(LOC_KEY, load);
-    return () => { window.removeEventListener(LOC_KEY, load); if (watch !== undefined) navigator.geolocation.clearWatch(watch); };
-  }, []);
-  return coords;
-}
+export function useLocation() { return useSharedApp().location; }
 
 export type Conditions = {
   address?: string; city?: string; country?: string; countryCode?: string; state?: string; postalCode?: string;
@@ -74,26 +51,15 @@ export type Conditions = {
   forecast: { date: string; high: number; low: number; text: string; code: number }[];
 };
 
-/** Address lookup runs in the browser (OpenStreetMap blocks server IPs); weather comes from the backend. */
-async function reverse(c: Coords) {
-  try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&accept-language=en&lat=${c.lat}&lon=${c.lng}`);
-    const j = await r.json();
-    const a = j?.address ?? {};
-    const cc = a.country_code?.toUpperCase();
-    return { address: j?.display_name as string | undefined, city: a.city ?? a.town ?? a.village ?? a.county, country: a.country, countryCode: cc, state: cc === 'US' ? (a['ISO3166-2-lvl4'] as string | undefined)?.split('-')[1] : a.state, postalCode: a.postcode };
-  } catch { return {}; }
-}
 export function useConditions() {
-  const coords = useLocation();
-  const key = `cond:${coords.lat.toFixed(3)},${coords.lng.toFixed(3)}`;
-  const q = useAsync<Conditions>(key, async () => {
-    const [server, geo] = await Promise.all([wander<Conditions>('conditions', coords).catch(() => null), reverse(coords)]);
-    const base: Conditions = server ?? { weather: null, airQuality: null, forecast: [] };
-    const pick = Object.fromEntries(Object.entries(geo).filter(([, v]) => v));
-    return { ...base, ...pick };
-  });
-  return { coords, ...q };
+  const { location } = useSharedApp();
+  const { lat, lng } = location;
+  const q = useAsync<Conditions>(lat || lng ? `cond:${lat.toFixed(4)},${lng.toFixed(4)}` : null, () => wander<Conditions>('conditions', { lat, lng }));
+  const data = q.data ? { ...q.data, address: location.fullAddress || location.name, city: location.name.split(',')[0], countryCode: location.countryCode } : undefined;
+  return { coords: location, ...q, data };
+}
+export async function resolveLocation(coords: Coords) {
+  return { ...coords, ...await preciseReverseGeocode(coords.lat, coords.lng) };
 }
 
 export async function geocodeAddress(address: string): Promise<{ lat: number; lng: number; label: string } | null> {
@@ -104,3 +70,5 @@ export async function geocodeAddress(address: string): Promise<{ lat: number; ln
 
 export const weatherEmoji = (code?: number) =>
   code == null ? '' : code === 0 ? '☀️' : code <= 2 ? '🌤️' : code === 3 ? '☁️' : code <= 48 ? '🌫️' : code <= 67 || (code >= 80 && code <= 82) ? '🌧️' : code <= 77 || code === 85 || code === 86 ? '❄️' : '⛈️';
+
+export function clearAccountCache() { cache.clear(); }

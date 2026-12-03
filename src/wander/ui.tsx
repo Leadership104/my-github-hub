@@ -2,17 +2,19 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { MapPin, Search, User, Smartphone, Globe, CalendarDays, Users, UserCircle, LogOut, X, ChevronLeft } from 'lucide-react';
 import { useAuth } from '@/auth/useAuth';
 import { notify } from '@/lib/toast';
-import { advisories } from './data';
-import { geocodeAddress, requestExactLocation, setManualLocation, useConditions, weatherEmoji } from './api';
+import { useSharedApp } from '@/lib/sharedApp';
+import { supabase } from '@/integrations/supabase/client';
+import LocationSafetyBar from '@/components/LocationSafetyBar';
+import { geocodeAddress, requestExactLocation, resolveLocation, useConditions, weatherEmoji } from './api';
 import { WeatherDialog } from './screens/WeatherDialog';
-import { AdvisoryDialog, cautionLabel } from './screens/AdvisoryDialog';
+import { AdvisoryDialog } from './screens/AdvisoryDialog';
 
 export type Route =
   | { name: 'places' } | { name: 'advisory' } | { name: 'travel' } | { name: 'perks' }
   | { name: 'place'; id: string } | { name: 'planner' } | { name: 'trip'; id: string }
-  | { name: 'groups' } | { name: 'group'; id: string } | { name: 'profile' } | { name: 'auth' };
+  | { name: 'groups' } | { name: 'group'; id: string } | { name: 'profile' } | { name: 'auth' } | { name: 'business' };
 
-export const NavCtx = createContext<{ route: Route; go: (r: Route) => void; back: () => void }>({ route: { name: 'places' }, go: () => {}, back: () => {} });
+export const NavCtx = createContext<{ route: Route; go: (r: Route) => void; back: () => void; embedded?: boolean }>({ route: { name: 'places' }, go: () => {}, back: () => {} });
 export const useNav = () => useContext(NavCtx);
 export const toast = { success: notify, error: notify };
 
@@ -60,13 +62,17 @@ export function Modal({ open, onClose, title, children, full }: { open: boolean;
 function LocationSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
+  const { location, updateLocation } = useSharedApp();
+  const { user } = useAuth();
+  const [saved, setSaved] = useState<{ id: string; name: string; full_address: string | null; country_code: string | null; lat: number; lng: number }[]>([]);
+  useEffect(() => { if (open && user) supabase.from('saved_locations').select('*').order('created_at', { ascending: false }).then(({data}) => setSaved(data || [])); }, [open, user]);
   if (!open) return null;
   const submit = async () => {
     setBusy(true);
     try {
       const r = await geocodeAddress(q);
       if (!r) { toast.error("We couldn't find that area."); return; }
-      setManualLocation({ lat: r.lat, lng: r.lng }); toast.success(`Location set to ${r.label}`); onClose(); setQ('');
+      updateLocation(await resolveLocation({ lat: r.lat, lng: r.lng })); toast.success(`Location set to ${r.label}`); onClose(); setQ('');
     } catch { toast.error("Couldn't change location right now."); } finally { setBusy(false); }
   };
   return (
@@ -79,11 +85,12 @@ function LocationSheet({ open, onClose }: { open: boolean; onClose: () => void }
         <form onSubmit={(e) => { e.preventDefault(); if (q.trim().length > 1) submit(); }} className="mt-6">
           <input value={q} onChange={(e) => setQ(e.target.value)} disabled={busy} placeholder={busy ? 'Searching…' : 'Search Area'} className="h-12 w-full rounded-md border border-border px-4 outline-none" />
         </form>
+        {user && <div className="mt-4 space-y-2"><Button variant="outline" onClick={async () => { const {error} = await supabase.from('saved_locations').insert({user_id:user.id,name:location.name,full_address:location.fullAddress,country_code:location.countryCode,lat:location.lat,lng:location.lng}); if(error) return toast.error(error.message); const {data}=await supabase.from('saved_locations').select('*').order('created_at',{ascending:false});setSaved(data||[]);toast.success('Location saved'); }}>Save current location</Button>{saved.map(l => <Button key={l.id} variant="ghost" className="w-full justify-start text-left" onClick={()=>{updateLocation({lat:l.lat,lng:l.lng,name:l.name,fullAddress:l.full_address||undefined,countryCode:l.country_code||undefined});onClose();}}>{l.name}</Button>)}</div>}
         <p className="mt-6 text-center text-muted-foreground">OR</p>
         <p className="mt-4 text-muted-foreground">Quick Location</p>
         <button disabled={busy} onClick={async () => {
           setBusy(true);
-          try { await requestExactLocation(); setManualLocation(null); onClose(); toast.success('Using your exact location'); }
+          try { updateLocation(await resolveLocation(await requestExactLocation())); onClose(); toast.success('Using your exact location'); }
           catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
         }} className="mt-3 h-12 w-full rounded-md bg-primary text-lg text-primary-foreground disabled:opacity-60">{busy ? 'Locating…' : 'Use My Current Location'}</button>
       </div>
@@ -92,7 +99,7 @@ function LocationSheet({ open, onClose }: { open: boolean; onClose: () => void }
 }
 
 export function AppShell({ title, children }: { title: string; subtitle?: string; children: ReactNode }) {
-  const { route, go } = useNav();
+  const { route, go, embedded } = useNav();
   const { user, profile, signOut } = useAuth();
   const { data } = useConditions();
   const [menu, setMenu] = useState(false);
@@ -103,23 +110,24 @@ export function AppShell({ title, children }: { title: string; subtitle?: string
   const isTab = tabs.some((t) => t.to === route.name);
   const name = profile?.display_name || user?.email?.split('@')[0] || 'Guest';
   const cc = data?.countryCode;
-  const level = advisories.find((a) => a.code === cc)?.level ?? 0;
+  const { location } = useSharedApp();
   const item = (Icon: typeof UserCircle, label: string, fn: () => void) => (
     <button onClick={() => { setMenu(false); fn(); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted"><Icon className="h-4 w-4" />{label}</button>
   );
+  if (embedded) return <main className="p-4"><h2 className="mb-4 text-xl font-bold">{title}</h2>{children}</main>;
   return (
     <div className="min-h-screen bg-background pb-20">
       <header className="sticky top-0 z-10">
         <div className="bg-muted">
-          <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:flex sm:justify-between">
-            <div className="relative min-w-0">
-              <button onClick={() => setMenu(!menu)} className="flex min-w-0 items-center gap-2 outline-none sm:gap-3">
+          <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3">
+            <div className="relative order-3 min-w-0">
+              <button aria-label="Profile & settings" onClick={() => setMenu(!menu)} className="flex min-w-0 items-center gap-2 outline-none sm:gap-3">
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-primary-foreground ${active?.bg ?? 'bg-w-places'}`}>{name[0]?.toUpperCase()}</span>
-                <span className="min-w-0 truncate font-display text-base font-bold text-card-foreground sm:text-lg">Hi! {name}</span>
+                
               </button>
               {menu && <>
                 <div className="fixed inset-0 z-20" onClick={() => setMenu(false)} />
-                <div className="absolute left-0 top-12 z-30 w-52 overflow-hidden rounded-md border border-border bg-card py-1 shadow-card">
+                <div className="absolute right-0 top-12 z-30 w-52 overflow-hidden rounded-md border border-border bg-card py-1 shadow-card">
                   {item(UserCircle, 'Profile & settings', () => go({ name: 'profile' }))}
                   {item(CalendarDays, 'Trip planner', () => go({ name: 'planner' }))}
                   {item(Users, 'Groups', () => go({ name: 'groups' }))}
@@ -127,7 +135,8 @@ export function AppShell({ title, children }: { title: string; subtitle?: string
                 </div>
               </>}
             </div>
-            <div className="flex shrink-0 items-center gap-3">
+            <span className="order-1 min-w-0 truncate font-display text-base font-bold">Hi! {name}</span>
+            <div className="order-2 flex shrink-0 items-center gap-3">
               {data?.weather && (
                 <button onClick={() => setWx(true)} aria-label="Weather" className="flex items-center gap-1 text-sm font-semibold text-card-foreground">
                   <span className="text-xl">{weatherEmoji(data.weather.code)}</span>{data.weather.temp}°C
@@ -139,20 +148,7 @@ export function AppShell({ title, children }: { title: string; subtitle?: string
             </div>
           </div>
         </div>
-        <div className="bg-w-bar text-w-bar-fg">
-          <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:flex sm:justify-between">
-            <div className="flex min-w-0 items-center gap-3">
-              {cc && <img src={`https://flagcdn.com/w80/${cc.toLowerCase()}.png`} alt={data?.country ?? ''} className="h-7 w-11 shrink-0 object-cover" />}
-              <p className="line-clamp-2 min-w-0 text-sm leading-5">{data?.address ?? 'Locating…'}</p>
-            </div>
-            <button onClick={() => setAdv(true)} className="flex shrink-0 items-center gap-2 text-xs">
-              {cautionLabel[level]} ▸
-              <span className="flex flex-col overflow-hidden rounded-sm">
-                <span className="h-2 w-2.5 bg-w-danger" /><span className="h-2 w-2.5 bg-w-accent" /><span className="h-2 w-2.5 bg-w-warning" /><span className="h-2 w-2.5 bg-w-success" />
-              </span>
-            </button>
-          </div>
-        </div>
+        <LocationSafetyBar locationName={location.name} fullAddress={location.fullAddress} countryCode={location.countryCode} lat={location.lat} lng={location.lng} onTap={() => setAdv(true)} />
       </header>
       <main className="mx-auto max-w-3xl px-4 pt-4">
         {!isTab && <h1 className="mb-3 font-display text-2xl font-bold">{title}</h1>}
