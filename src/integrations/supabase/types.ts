@@ -30,6 +30,7 @@ export type Database = {
           user_id: string
           website: string | null
         }
+        ComputedFields: never
         Insert: {
           address: string
           category: string
@@ -74,6 +75,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -109,6 +111,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           country_code?: string | null
           created_at?: string
@@ -141,6 +144,7 @@ export type Database = {
           id: string
           notified_email_to: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
