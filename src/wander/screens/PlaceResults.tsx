@@ -1,17 +1,37 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Phone, Map, Info, Star } from 'lucide-react';
+import { ArrowLeft, Phone, Map as MapIcon, Info, Star } from 'lucide-react';
 import { useAsync, wander, type Coords } from '../api';
 import { milesBetween } from '../data';
 import { useNav } from '../ui';
+import { supabase } from '@/integrations/supabase/client';
+import { CUISINE_KEYWORDS, FOOD_DRINK_KEYWORDS, placeMatchesCuisine, placeMatchesFoodDrink } from '@/lib/foodMatching';
 
-type P = { id: string; name: string; address: string; rating?: number; reviews?: number; openNow?: boolean; lat: number; lng: number; phone?: string; photoName?: string };
+type P = { id: string; name: string; address: string; rating?: number; reviews?: number; openNow?: boolean; lat: number; lng: number; phone?: string; photoName?: string; photoUrl?: string; types?: string[]; typeLabel?: string };
 
 export function PlaceResults({ title, query, coords, onBack }: { title: string; query: string; coords: Coords; onBack: () => void }) {
   const { go } = useNav();
   const [openOnly, setOpenOnly] = useState(false);
   const [sort, setSort] = useState<'distance' | 'rating'>('distance');
   const k = `${query}|${coords.lat.toFixed(3)},${coords.lng.toFixed(3)}`;
-  const q = useAsync<P[]>(`search:${k}`, () => wander('search', { ...coords, query }));
+  const q = useAsync<P[]>(`search-shared:${k}`, async () => {
+    const label = title.toLowerCase();
+    const cuisine = CUISINE_KEYWORDS[label] ? label : undefined;
+    const foodKey = label === 'coffee shop' ? 'coffee' : label === 'hamburger' ? 'burger' : label;
+    const variants = cuisine ? [`${cuisine} restaurant`, `${cuisine} cuisine`, `${cuisine} bistro`, `best ${cuisine} restaurant`, ...CUISINE_KEYWORDS[cuisine].filter(t => t.trim().length>=4 && !t.trim().includes(' ')).map(t=>`${t.trim()} restaurant`)] : FOOD_DRINK_KEYWORDS[foodKey]?.variants || [query];
+    const lists = await Promise.all(variants.map(async searchQuery => {
+      const { data, error } = await supabase.functions.invoke('places-proxy', { body: { action:'search', query:searchQuery,lat:coords.lat,lng:coords.lng,radius:cuisine?50000:16000 } });
+      if (error) throw error;
+      return Array.isArray(data) ? data : [];
+    }));
+    const merged = new Map<string, P>();
+    for (const p of lists.flat()) {
+      if (cuisine && !placeMatchesCuisine(p,cuisine) || !cuisine && !placeMatchesFoodDrink(p,foodKey)) continue;
+      if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) continue;
+      if (milesBetween(coords,p) > (cuisine?50:16)/1.609344) continue;
+      merged.set(p.placeId,{...p,id:p.placeId,reviews:p.reviewCount,openNow:p.openNow ?? undefined});
+    }
+    return [...merged.values()];
+  });
   const names = useMemo(() => (q.data ?? []).flatMap((p) => (p.photoName ? [p.photoName] : [])), [q.data]);
   const photos = useAsync<Record<string, string>>(names.length ? `ph:${k}` : null, () => wander('photos', { names, width: 200 }));
   const list = useMemo(() => {
@@ -31,7 +51,7 @@ export function PlaceResults({ title, query, coords, onBack }: { title: string; 
         {q.error && <p className="text-sm text-w-danger">Couldn't load places right now. Please try again.</p>}
         {q.data && !q.loading && list.length === 0 && <p className="text-sm text-muted-foreground">No places found.</p>}
         {list.map((p) => {
-          const photo = p.photoName ? photos.data?.[p.photoName] : undefined;
+          const photo = p.photoUrl || (p.photoName ? photos.data?.[p.photoName] : undefined);
           return (
             <article key={p.id} className="bg-card p-4 shadow-card">
               <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 sm:gap-4">
@@ -44,7 +64,7 @@ export function PlaceResults({ title, query, coords, onBack }: { title: string; 
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center text-xs font-medium sm:text-sm">
                 {p.phone ? <a href={`tel:${p.phone}`} className="flex flex-col items-center gap-1 sm:flex-row sm:justify-center"><span className="rounded-full bg-w-success p-2 text-primary-foreground"><Phone className="h-4 w-4" /></span>CALL</a> : <span className="flex flex-col items-center gap-1 opacity-40 sm:flex-row sm:justify-center"><span className="rounded-full bg-w-success p-2 text-primary-foreground"><Phone className="h-4 w-4" /></span>CALL</span>}
-                <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&destination_place_id=${p.id}`} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 sm:flex-row sm:justify-center"><span className="rounded-full bg-w-perks p-2 text-primary-foreground"><Map className="h-4 w-4" /></span>DIRECTIONS</a>
+                <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&destination_place_id=${p.id}`} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 sm:flex-row sm:justify-center"><span className="rounded-full bg-w-perks p-2 text-primary-foreground"><MapIcon className="h-4 w-4" /></span>DIRECTIONS</a>
                 <button onClick={() => go({ name: 'place', id: p.id })} className="flex flex-col items-center gap-1 sm:flex-row sm:justify-center"><span className="rounded-full bg-primary p-2 text-primary-foreground"><Info className="h-4 w-4" /></span>MORE INFO</button>
               </div>
             </article>

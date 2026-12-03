@@ -10,7 +10,7 @@ export default function GroupScreen({ id }: { id: string }) {
   const [email, setEmail] = useState('');
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState('');
-  const q = useAsync(user ? `group:${id}` : null, async () => {
+  const q = useAsync(user ? `group:${user.id}:${id}` : null, async () => {
     const [g, m, inv, trips, photos, messages] = await Promise.all([
       supabase.from('groups').select('*').eq('id', id).single(),
       supabase.from('group_members').select('user_id,role').eq('group_id', id),
@@ -21,7 +21,7 @@ export default function GroupScreen({ id }: { id: string }) {
     ]);
     if (g.error) throw g.error;
     const ids = (m.data ?? []).map((x) => x.user_id);
-    const { data: profiles } = await supabase.from('profiles').select('user_id,display_name').in('user_id', ids);
+    const { data: profiles } = await supabase.rpc('group_member_names', { _group: id });
     const ph = await Promise.all((photos.data ?? []).map(async (p) => ({ ...p, url: (await supabase.storage.from('group-photos').createSignedUrl(p.path, 3600)).data?.signedUrl })));
     return { group: g.data, members: (m.data ?? []).map((x) => ({ ...x, name: profiles?.find((p) => p.user_id === x.user_id)?.display_name ?? 'Traveler' })), invites: inv.data ?? [], trips: trips.data ?? [], photos: ph, messages: messages.data || [] };
   });

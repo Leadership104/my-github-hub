@@ -34,7 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select('*')
       .eq('user_id', userId)
       .maybeSingle();
-    setProfile((data as Profile) ?? null);
+    const loaded = data as Profile | null;
+    if (loaded?.avatar_url && !loaded.avatar_url.startsWith('http')) {
+      const { data: signed } = await supabase.storage.from('avatars').createSignedUrl(loaded.avatar_url, 3600);
+      loaded.avatar_url = signed?.signedUrl ?? null;
+    }
+    setProfile(loaded);
   }, []);
 
   const refreshProfile = useCallback(async () => {

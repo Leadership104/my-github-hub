@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Mic, Search } from 'lucide-react';
-import { AppShell, Tile } from '../ui';
+import { useFavorites } from '@/lib/favorites';
+import { AppShell, Tile, Button, useNav } from '../ui';
 import { PlaceResults } from './PlaceResults';
 import { useLocation } from '../api';
 import { placeTiles, tileQuery, type PlaceCat } from '../data';
@@ -25,6 +26,8 @@ function SearchBar({ onSearch }: { onSearch: (q: string) => void }) {
 }
 export default function PlacesScreen() {
   const coords = useLocation();
+  const { favorites } = useFavorites();
+  const {go} = useNav();
   const [cat, setCat] = useState<PlaceCat>('Restaurants');
   const [sel, setSel] = useState<{ title: string; query: string } | null>(null);
   if (sel) return <AppShell title="Places"><PlaceResults {...sel} coords={coords} onBack={() => setSel(null)} /></AppShell>;
@@ -34,6 +37,7 @@ export default function PlacesScreen() {
         {cats.map((c) => <button key={c} onClick={() => setCat(c)} className={`min-h-12 rounded-md px-1 py-2.5 text-sm font-medium text-primary-foreground sm:text-base ${c === cat ? 'bg-primary' : 'bg-muted-foreground'}`}>{c}</button>)}
       </div>
       <div className="mt-5"><SearchBar onSearch={(q) => setSel({ title: q, query: q })} /></div>
+      {favorites.length>0 && <section className="mt-5"><h2 className="text-sm font-semibold">Saved locations</h2><div className="mt-2 flex gap-2 overflow-x-auto">{favorites.map(p=><Button key={p.placeId} variant="outline" className="shrink-0" onClick={()=>go({name:'place',id:p.placeId})}>{p.name}</Button>)}</div></section>}
       <div className="mt-6 grid grid-cols-2 gap-5">{placeTiles[cat].map((t) => <Tile key={t} onClick={() => setSel({ title: t, query: tileQuery(cat, t) })}>{t}</Tile>)}</div>
     </AppShell>
   );

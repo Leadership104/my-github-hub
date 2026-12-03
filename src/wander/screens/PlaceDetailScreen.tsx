@@ -1,10 +1,14 @@
-import { Star, Phone, Globe, MapPinned, Clock } from 'lucide-react';
-import { AppShell, Card, useNav } from '../ui';
+import { Star, Phone, Globe, MapPinned, Clock, Heart, Share2 } from 'lucide-react';
+import { useFavorites } from '@/lib/favorites';
+import { sharePlace } from '@/lib/share';
+import { notify } from '@/lib/toast';
+import { AppShell, Button, Card, useNav } from '../ui';
 import { useAsync, wander } from '../api';
 
-type D = { id: string; name: string; address: string; phone?: string; website?: string; mapsUrl?: string; rating?: number; reviewsCount?: number; openNow?: boolean; hours: string[]; summary?: string; photoRefs: { name: string; attribution: string }[]; reviews: { author: string; rating: number; text: string; when: string }[] };
+type D = { lat: number; lng: number; id: string; name: string; address: string; phone?: string; website?: string; mapsUrl?: string; rating?: number; reviewsCount?: number; openNow?: boolean; hours: string[]; summary?: string; photoRefs: { name: string; attribution: string }[]; reviews: { author: string; rating: number; text: string; when: string }[] };
 export default function PlaceDetailScreen({ id }: { id: string }) {
   const { back } = useNav();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const { data: p, loading, error } = useAsync<D>(`place:${id}`, () => wander('details', { id }));
   const names = p?.photoRefs?.map((x) => x.name) ?? [];
   const ph = useAsync<Record<string, string>>(names.length ? `placeph:${id}` : null, () => wander('photos', { names, width: 800 }));
@@ -15,7 +19,7 @@ export default function PlaceDetailScreen({ id }: { id: string }) {
       {loading && <Card>Loading…</Card>}
       {error && <Card className="text-w-danger">Couldn't load this place.</Card>}
       {p && !loading && <div className="space-y-4">
-        <p className="text-sm text-muted-foreground">{p.address}</p>
+        <div className="flex items-center justify-between gap-3"><p className="text-sm text-muted-foreground">{p.address}</p><div className="flex shrink-0 gap-2"><Button variant="ghost" aria-label="Save place" onClick={()=>toggleFavorite({placeId:p.id,name:p.name,address:p.address,lat:p.lat,lng:p.lng,rating:p.rating||null,photoUrl:photos[0]?.url||null,mapsUrl:p.mapsUrl||null,website:p.website||null,phone:p.phone||null,typeLabel:null})}><Heart className={`h-5 w-5 ${isFavorite(p.id)?'fill-primary text-primary':''}`}/></Button><Button variant="ghost" aria-label="Share place" onClick={async()=>{const status=await sharePlace({...p,mapsUrl:p.mapsUrl});notify(status==='copied'?'Location link copied':status==='failed'?'Sharing was cancelled':'Location shared');}}><Share2 className="h-5 w-5"/></Button></div></div>
         {photos.length > 0 && <div className="flex snap-x gap-3 overflow-x-auto">{photos.map((x) => <figure key={x.url} className="w-72 shrink-0 snap-start"><img src={x.url} alt={p.name} className="h-48 w-72 rounded-xl object-cover" />{x.attribution && <figcaption className="mt-1 text-[10px] text-muted-foreground">Photo: {x.attribution}</figcaption>}</figure>)}</div>}
         <Card className="space-y-2 text-sm">
           {p.rating && <p className="flex items-center gap-1 font-medium"><Star className="h-4 w-4 fill-w-accent text-w-accent" />{p.rating.toFixed(1)} · {p.reviewsCount} reviews {p.openNow !== undefined && <span className={p.openNow ? 'text-w-success' : 'text-w-danger'}>· {p.openNow ? 'Open now' : 'Closed'}</span>}</p>}

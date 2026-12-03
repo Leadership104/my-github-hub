@@ -15,6 +15,13 @@
       "when": 1796319031141,
       "tag": "0001_shared_interface_trip_payload_and_group_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796319935288,
+      "tag": "0002_protect_shared_profile_privacy",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { createPhotoResolver } from "./photos.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -163,9 +164,7 @@ async function placeDetails(placeId: string) {
 }
 
 /* ── Photo URL builder ── */
-function photoUrl(photoName: string, maxWidth = 400) {
-  return `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=${maxWidth}&key=${GOOGLE_KEY()}`;
-}
+const photoUrl = createPhotoResolver(GOOGLE_KEY);
 
 /* ── Extract closing time from opening hours periods ── */
 function extractClosingTime(openingHours: any): string | null {
@@ -190,9 +189,9 @@ function extractClosingTime(openingHours: any): string | null {
 }
 
 /* ── Normalize response for frontend ── */
-function normalizePlaces(data: any) {
+async function normalizePlaces(data: any) {
   const places = data.places || [];
-  return places.map((p: any) => ({
+  return Promise.all(places.map(async (p: any) => ({
     placeId: p.id,
     name: p.displayName?.text || "Unknown",
     address: p.formattedAddress || "",
@@ -201,8 +200,8 @@ function normalizePlaces(data: any) {
     rating: p.rating || null,
     reviewCount: p.userRatingCount || 0,
     priceLevel: p.priceLevel || null,
-    photoUrl: p.photos?.[0]?.name ? photoUrl(p.photos[0].name) : null,
-    photos: (p.photos || []).slice(0, 3).map((ph: any) => photoUrl(ph.name)),
+    photoUrl: p.photos?.[0]?.name ? await photoUrl(p.photos[0].name) : null,
+    photos: (await Promise.all((p.photos || []).slice(0, 3).map((ph: any) => photoUrl(ph.name)))).filter(Boolean),
     openNow: p.currentOpeningHours?.openNow ?? null,
     closingTime: extractClosingTime(p.currentOpeningHours),
     hours: p.currentOpeningHours?.weekdayDescriptions || [],
@@ -220,7 +219,7 @@ function normalizePlaces(data: any) {
     })),
     summary: p.editorialSummary?.text || null,
     source: "Google Places",
-  }));
+  })));
 }
 
 /* ── Category to Google Places type mapping ── */
@@ -365,17 +364,17 @@ serve(async (req) => {
           ? CATEGORY_TYPE_MAP[category] || category
           : type || "restaurant";
         const data = await nearbySearch(lat, lng, googleType, radius, 20, rankBy);
-        result = normalizePlaces(data);
+        result = await normalizePlaces(data);
         break;
       }
       case "search": {
         const data = await textSearch(query, lat, lng, radius, strict);
-        result = normalizePlaces(data);
+        result = await normalizePlaces(data);
         break;
       }
       case "details": {
         const data = await placeDetails(placeId);
-        result = data ? normalizePlaces({ places: [data] })[0] : null;
+        result = data ? (await normalizePlaces({ places: [data] }))[0] : null;
         break;
       }
       case "identify": {
@@ -402,7 +401,7 @@ serve(async (req) => {
           });
           if (!res.ok) continue;
           const data = await res.json();
-          const places = normalizePlaces(data);
+          const places = await normalizePlaces(data);
           if (places.length > 0) { identifyResult = places; break; }
         }
         result = identifyResult;

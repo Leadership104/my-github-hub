@@ -163,7 +163,7 @@ async function fetchNearbyPlaces(lat: number, lng: number, type: string, max = 5
         summary: p.editorialSummary?.text,
         distanceMi,
         mapsUrl: p.googleMapsUri || null,
-        photoUrl: p.photos?.[0]?.name ? `https://places.googleapis.com/v1/${p.photos[0].name}/media?maxWidthPx=400&key=${key}` : null,
+        photoUrl: null, // Photos resolve on the place detail page; never send service keys to the model or browser.
         placeId: p.id || null,
         priceLevel: p.priceLevel || null,
       };
@@ -268,7 +268,7 @@ async function fetchTextPlaces(query: string, lat: number, lng: number, radius =
         summary: p.editorialSummary?.text,
         distanceMi,
         mapsUrl: p.googleMapsUri,
-        photoUrl: p.photos?.[0]?.name ? `https://places.googleapis.com/v1/${p.photos[0].name}/media?maxWidthPx=400&key=${key}` : null,
+        photoUrl: null, // Photos resolve on the place detail page; never send service keys to the model or browser.
         placeId: p.id || null,
         priceLevel: p.priceLevel || null,
       };
@@ -330,7 +330,7 @@ async function fetchIdentifyPlace(lat: number, lng: number): Promise<PlaceChip[]
           summary: p.editorialSummary?.text,
           distanceMi,
           mapsUrl: p.googleMapsUri || null,
-          photoUrl: p.photos?.[0]?.name ? `https://places.googleapis.com/v1/${p.photos[0].name}/media?maxWidthPx=400&key=${key}` : null,
+          photoUrl: null, // Photos resolve on the place detail page; never send service keys to the model or browser.
           placeId: p.id || null,
           priceLevel: p.priceLevel || null,
         };

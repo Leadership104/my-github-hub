@@ -23,7 +23,13 @@ function read(): FavoritePlace[] {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    const clean = parsed.map((p: FavoritePlace) => {
+      try { if (p.photoUrl && new URL(p.photoUrl).searchParams.has('key')) return {...p, photoUrl: null}; } catch { /* invalid photo */ }
+      return p;
+    });
+    if (JSON.stringify(clean) !== raw) localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+    return clean;
   } catch {
     return [];
   }

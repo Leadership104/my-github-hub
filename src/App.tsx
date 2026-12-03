@@ -92,9 +92,9 @@ const EMERGENCY_NUMBERS: { country: string; police: string; ambulance: string; f
 
 function loadTrips(): Trip[] {
   const saved = localStorage.getItem('kip_trips');
-  if (saved) return JSON.parse(saved);
+  if (saved) { try { const parsed = JSON.parse(saved); if (Array.isArray(parsed)) return parsed; } catch { /* recover an unreadable device cache */ } }
   const defaults: Trip[] = [
-    { id: '1', dest: 'Tokyo', country: 'Japan', emoji: '🗼', start: '2026-04-10', end: '2026-04-17', notes: 'Visit Shibuya, Akihabara, try ramen!', status: 'upcoming', items: [
+    { id: '1', dest: 'Tokyo', country: 'Japan', emoji: '🗼', start: '2026-04-10', end: '2026-04-17', notes: 'Visit Shibuya, Akihabara, try ramen!', isSample: true, status: 'upcoming', items: [
       { id: 'i1', day: 1, time: '10:00', title: 'Arrive Narita Airport', done: false },
       { id: 'i2', day: 1, time: '14:00', title: 'Check in Shinjuku hotel', done: false },
       { id: 'i3', day: 2, time: '09:00', title: 'Meiji Shrine visit', done: false },
@@ -102,7 +102,7 @@ function loadTrips(): Trip[] {
       { id: 'b1', type: 'flight', provider: 'Expedia', name: 'LAX → NRT (ANA)', flightNumber: 'NH105', departureTime: '2026-04-10 11:30', arrivalTime: '2026-04-11 15:30', confirmationCode: 'EXP-7842', affiliateUrl: 'https://expedia.com/affiliate/eA2cKky', bookedAt: Date.now() },
       { id: 'b2', type: 'hotel', provider: 'Hotels.com', name: 'Hotel Gracery Shinjuku', checkIn: '2026-04-11', checkOut: '2026-04-17', confirmationCode: 'HTL-3291', address: '1-19-1 Kabukicho, Shinjuku', affiliateUrl: 'https://www.hotels.com/affiliate/RrZ7bmg', bookedAt: Date.now() },
     ]},
-    { id: '2', dest: 'Bali', country: 'Indonesia', emoji: '🌴', start: '2026-05-01', end: '2026-05-10', notes: 'Canggu coworking + surf', status: 'upcoming', items: [], bookings: [] },
+    { id: '2', dest: 'Bali', country: 'Indonesia', emoji: '🌴', start: '2026-05-01', end: '2026-05-10', notes: 'Canggu coworking + surf', isSample: true, status: 'upcoming', items: [], bookings: [] },
   ];
   localStorage.setItem('kip_trips', JSON.stringify(defaults));
   return defaults;
@@ -575,7 +575,7 @@ export default function App() {
             <span className="text-white font-extrabold text-[10px] tracking-wide">SOS</span>
           </button>
         </div>
-        <button onClick={() => setShowProfile(!showProfile)}
+        <button aria-label="Profile & settings" onClick={() => setShowProfile(!showProfile)}
           className="ml-auto w-10 h-10 rounded-full bg-black/5 hover:bg-black/10 transition-colors flex items-center justify-center overflow-hidden flex-shrink-0">
           {profile?.avatar_url ? (
             <img src={profile.avatar_url} alt="Profile" className="w-full h-full object-cover rounded-full" />
@@ -893,7 +893,7 @@ export default function App() {
                   className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium hover:bg-muted transition-colors">
                   <span className="ms text-lg text-muted-foreground">storefront</span> Business Account
                 </button>
-                <div className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium"><span>Wander Guide interface</span><Switch label="Wander Guide interface" checked={false} onChange={() => setInterface('wander')} /></div>
+                <div className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium"><span>Wander Guide interface</span><Switch label="Wander Guide interface" checked={false} onChange={() => { setShowProfile(false); setInterface('wander'); }} /></div>
                 <hr className="border-border" />
                 <div className="px-4 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Tutorials</div>
                 <button

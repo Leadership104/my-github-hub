@@ -1,3 +1,9 @@
 # Architecture rules
 
 - AI replies and safety-audit replacements must pass the shared completion check before display; retry length-limited generations so users never receive partial sentences.
+- Keep both interfaces inside the same root App, auth provider and shared context; interface selection is a device preference, not a separate login or app. Why: changing looks must preserve session, trips and location.
+- Preserve rich trip payloads in trips.trip_data and App-owned kip_trips state; scope device caches by account and sync only after that account has loaded. Why: neither interface may lose bookings or expose another user's trips.
+- Reuse the existing safety engine, business account screen, location resolver and favorites store in both interfaces. Why: these are presentation alternatives, not competing datasets or safety ratings.
+- Group pages use protected Cloud tables and group_member_names for display names, never broaden profiles access. Why: group membership must not reveal home or profile preferences.
+- Both interfaces use places-proxy and shared foodMatching rules for cuisine searches. Why: alternate layouts must not reintroduce irrelevant cuisine results or missed named restaurants.
+- Resolve Places photos server-side to public media URLs, rejecting URLs containing private credentials. Why: image links are visible to browsers and must never disclose API keys.

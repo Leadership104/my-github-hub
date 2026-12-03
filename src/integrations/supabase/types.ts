@@ -444,6 +444,13 @@ export type Database = {
     Functions: {
       accept_invite: { Args: { _invite: string }; Returns: string }
       can_access_trip: { Args: { _t: string; _u: string }; Returns: boolean }
+      group_member_names: {
+        Args: { _group: string }
+        Returns: {
+          display_name: string
+          user_id: string
+        }[]
+      }
       is_group_member: { Args: { _g: string; _u: string }; Returns: boolean }
       is_group_owner: { Args: { _g: string; _u: string }; Returns: boolean }
       shares_group: { Args: { _a: string; _b: string }; Returns: boolean }
