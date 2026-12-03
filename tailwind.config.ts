@@ -17,6 +17,18 @@ export default {
           blue: 'hsl(var(--kipita-blue))',
           btc: 'hsl(var(--kipita-btc))',
         },
+        w: {
+          secondary: 'hsl(var(--w-secondary))',
+          accent: 'hsl(var(--w-accent))',
+          danger: 'hsl(var(--w-danger))',
+          success: 'hsl(var(--w-success))',
+          warning: 'hsl(var(--w-warning))',
+          bar: 'hsl(var(--w-bar))',
+          'bar-fg': 'hsl(var(--w-bar-fg))',
+          places: 'hsl(var(--w-tab-places))',
+          advisory: 'hsl(var(--w-tab-advisory))',
+          perks: 'hsl(var(--w-tab-perks))',
+        },
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: 'hsl(var(--card))',
@@ -30,6 +42,7 @@ export default {
       fontFamily: {
         sans: ['Montserrat', 'sans-serif'],
       },
+      boxShadow: { card: 'var(--w-shadow-card)' },
       borderRadius: {
         kipita: '18px',
         'kipita-sm': '10px',

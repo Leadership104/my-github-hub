@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796317291411,
+      "tag": "0000_wander_guide_shared_data",
+      "breakpoints": true
+    }
+  ]
+}

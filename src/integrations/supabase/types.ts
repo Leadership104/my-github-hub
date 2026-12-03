@@ -63,6 +63,152 @@ export type Database = {
         }
         Relationships: []
       }
+      group_invites: {
+        Row: {
+          created_at: string
+          email: string
+          group_id: string
+          id: string
+          invited_by: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          group_id: string
+          id?: string
+          invited_by?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          group_id?: string
+          id?: string
+          invited_by?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_invites_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_members: {
+        Row: {
+          group_id: string
+          joined_at: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: string
+          joined_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          group_id?: string
+          joined_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          group_id: string
+          id: string
+          path: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          group_id: string
+          id?: string
+          path: string
+          user_id?: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          group_id?: string
+          id?: string
+          path?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_photos_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      groups: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          owner_id?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      perk_claims: {
+        Row: {
+          claimed_at: string
+          perk_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          perk_id: string
+          user_id?: string
+        }
+        Update: {
+          claimed_at?: string
+          perk_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -71,6 +217,7 @@ export type Database = {
           home_city: string | null
           home_country: string | null
           id: string
+          notify_email: boolean
           onboarded: boolean
           updated_at: string
           user_id: string
@@ -83,6 +230,7 @@ export type Database = {
           home_city?: string | null
           home_country?: string | null
           id?: string
+          notify_email?: boolean
           onboarded?: boolean
           updated_at?: string
           user_id: string
@@ -94,6 +242,7 @@ export type Database = {
           home_city?: string | null
           home_country?: string | null
           id?: string
+          notify_email?: boolean
           onboarded?: boolean
           updated_at?: string
           user_id?: string
@@ -165,12 +314,103 @@ export type Database = {
         }
         Relationships: []
       }
+      trip_items: {
+        Row: {
+          created_at: string
+          day: string | null
+          done: boolean
+          id: string
+          place: string | null
+          time: string | null
+          title: string
+          trip_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day?: string | null
+          done?: boolean
+          id?: string
+          place?: string | null
+          time?: string | null
+          title: string
+          trip_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string | null
+          done?: boolean
+          id?: string
+          place?: string | null
+          time?: string | null
+          title?: string
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_items_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trips: {
+        Row: {
+          created_at: string
+          destination: string | null
+          end_date: string | null
+          group_id: string | null
+          id: string
+          notes: string | null
+          start_date: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          destination?: string | null
+          end_date?: string | null
+          group_id?: string | null
+          id?: string
+          notes?: string | null
+          start_date?: string | null
+          title: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          destination?: string | null
+          end_date?: string | null
+          group_id?: string | null
+          id?: string
+          notes?: string | null
+          start_date?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trips_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      accept_invite: { Args: { _invite: string }; Returns: string }
+      can_access_trip: { Args: { _t: string; _u: string }; Returns: boolean }
+      is_group_member: { Args: { _g: string; _u: string }; Returns: boolean }
+      is_group_owner: { Args: { _g: string; _u: string }; Returns: boolean }
+      shares_group: { Args: { _a: string; _b: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

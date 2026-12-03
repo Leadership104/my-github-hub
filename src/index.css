@@ -3,6 +3,18 @@
 @tailwind utilities;
 
 :root {
+  /* Wander Guide interface tokens (used with the w- color prefix) */
+  --w-secondary: 240 6% 91%;
+  --w-accent: 38 92% 60%;
+  --w-danger: 4 76% 55%;
+  --w-success: 150 55% 42%;
+  --w-warning: 45 95% 58%;
+  --w-bar: 0 0% 0%;
+  --w-bar-fg: 0 0% 100%;
+  --w-tab-places: 350 75% 52%;
+  --w-tab-advisory: 42 95% 62%;
+  --w-tab-perks: 215 75% 60%;
+  --w-shadow-card: 0 1px 4px hsl(0 0% 0% / 0.12);
   /* Kipita logo brand colors — exact hex values */
   --kipita-red: 355 71% 55%;       /* #DD3B49 */
   --kipita-red-dk: 355 60% 45%;
@@ -246,3 +258,20 @@ a[href*="lovable.dev/?utm"],
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Wander Guide interface: re-themes the shared tokens while it is mounted. */
+.wander-root {
+  --background: 0 0% 98%;
+  --foreground: 240 5% 26%;
+  --card: 0 0% 100%;
+  --card-foreground: 215 40% 14%;
+  --muted: 0 0% 95%;
+  --muted-foreground: 0 0% 42%;
+  --primary: 350 75% 52%;
+  --primary-foreground: 0 0% 100%;
+  --border: 0 0% 87%;
+  font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+.wander-root .font-display { font-family: -apple-system, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; }
