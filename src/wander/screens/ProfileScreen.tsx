@@ -10,8 +10,8 @@ export function InterfaceCard() {
   return (
     <Card className="mt-4">
       <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="min-w-0"><span className="block font-semibold">Wander Guide interface</span></span>
-        <Switch label="Wander Guide interface" checked onChange={(v) => { if (!v) setInterface('classic'); }} />
+        <span className="min-w-0"><span className="block font-semibold">Original</span></span>
+        <Switch label="Original" checked={false} onChange={(v) => { if (v) setInterface('classic'); }} />
       </div>
     </Card>
   );

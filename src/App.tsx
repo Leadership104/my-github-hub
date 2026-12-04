@@ -893,7 +893,7 @@ export default function App() {
                   className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium hover:bg-muted transition-colors">
                   <span className="ms text-lg text-muted-foreground">storefront</span> Business Account
                 </button>
-                <div className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium"><span>Wander Guide interface</span><Switch label="Wander Guide interface" checked={false} onChange={() => { setShowProfile(false); setInterface('wander'); }} /></div>
+                <div className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium"><span>Original</span><Switch label="Original" checked onChange={(v) => { if (!v) { setShowProfile(false); setInterface('wander'); } }} /></div>
                 <hr className="border-border" />
                 <div className="px-4 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Tutorials</div>
                 <button
