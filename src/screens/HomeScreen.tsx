@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import MyLinks from '../components/MyLinks';
 import HorizontalScroller from '../components/HorizontalScroller';
 import type { TabId } from '../types';
 import type { ForecastDay } from '../hooks';
@@ -227,6 +228,7 @@ export default function HomeScreen({ weather, forecast, locationName, fullAddres
       {/* Safety bar moved to global LocationSafetyBar in App.tsx for cross-screen consistency */}
 
       <div className="relative flex-1 overflow-y-auto px-4 pt-3 pb-24">
+        <MyLinks />
 
         {/* Know Before You Go CTA (compact) */}
         <button onClick={() => onSwitchTab('ai')}

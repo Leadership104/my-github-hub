@@ -22,6 +22,13 @@
       "when": 1796319935288,
       "tag": "0002_protect_shared_profile_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796387176457,
+      "tag": "0003_user_links",
+      "breakpoints": true
     }
   ]
 }

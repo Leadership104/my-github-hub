@@ -7,3 +7,5 @@
 - Group pages use protected Cloud tables and group_member_names for display names, never broaden profiles access. Why: group membership must not reveal home or profile preferences.
 - Both interfaces use places-proxy and shared foodMatching rules for cuisine searches. Why: alternate layouts must not reintroduce irrelevant cuisine results or missed named restaurants.
 - Resolve Places photos server-side to public media URLs, rejecting URLs containing private credentials. Why: image links are visible to browsers and must never disclose API keys.
+
+- User shortcut links live in public.user_links (owner-only RLS) and render via src/components/MyLinks.tsx on Home. Why: links must persist per account.
