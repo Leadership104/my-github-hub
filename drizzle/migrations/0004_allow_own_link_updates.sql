@@ -1,0 +1,2 @@
+GRANT UPDATE ON public.user_links TO authenticated;
+CREATE POLICY "own links update" ON public.user_links FOR UPDATE TO authenticated USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);

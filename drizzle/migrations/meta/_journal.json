@@ -29,6 +29,13 @@
       "when": 1796387176457,
       "tag": "0003_user_links",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796506091989,
+      "tag": "0004_allow_own_link_updates",
+      "breakpoints": true
     }
   ]
 }
