@@ -4,6 +4,7 @@ import { MapPin, Search, User, Smartphone, Globe, CalendarDays, Users, UserCircl
 import { useAuth } from '@/auth/useAuth';
 import { notify } from '@/lib/toast';
 import { useSharedApp } from '@/lib/sharedApp';
+import { formatTemperature, useTemperatureUnit } from '@/lib/temperatureUnit';
 import { supabase } from '@/integrations/supabase/client';
 import LocationSafetyBar from '@/components/LocationSafetyBar';
 import { geocodeAddress, requestExactLocation, resolveLocation, useConditions, weatherEmoji } from './api';
@@ -103,6 +104,7 @@ export function AppShell({ title, children }: { title: string; subtitle?: string
   const { route, go, embedded } = useNav();
   const { user, profile, signOut } = useAuth();
   const { data } = useConditions();
+  const [temperatureUnit] = useTemperatureUnit();
   const [menu, setMenu] = useState(false);
   const [loc, setLoc] = useState(false);
   const [wx, setWx] = useState(false);
@@ -141,7 +143,7 @@ export function AppShell({ title, children }: { title: string; subtitle?: string
             <div className="order-2 flex shrink-0 items-center gap-3">
               {data?.weather && (
                 <button onClick={() => setWx(true)} aria-label="Weather" className="flex items-center gap-1 text-sm font-semibold text-card-foreground">
-                  <span className="text-xl">{weatherEmoji(data.weather.code)}</span>{data.weather.temp}°C
+                  <span className="text-xl">{weatherEmoji(data.weather.code)}</span>{formatTemperature(data.weather.temp, temperatureUnit)}
                 </button>
               )}
               <button onClick={() => setLoc(true)} className="flex items-center gap-1.5 text-left text-sm font-semibold leading-5 text-card-foreground">

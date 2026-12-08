@@ -277,18 +277,21 @@ export interface ForecastDay {
   desc: string;
 }
 
-export function useWeather(lat: number, lng: number) {
+export function useWeather(lat: number, lng: number, unit: 'C' | 'F' = 'F') {
   const [weather, setWeather] = useState({ emoji: '🌤️', temp: '--', desc: 'Loading…' });
   const [forecast, setForecast] = useState<ForecastDay[]>([]);
   useEffect(() => {
     if (!lat || !lng) return;
-    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=auto&forecast_days=7`)
+    const apiUnit = unit === 'C' ? 'celsius' : 'fahrenheit';
+    let cancelled = false;
+    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=${apiUnit}&timezone=auto&forecast_days=7`)
       .then(r => r.json())
       .then(d => {
+        if (cancelled) return;
         const temp = Math.round(d.current?.temperature_2m ?? 0);
         const code = d.current?.weather_code ?? 0;
         const [emoji, desc] = WX_CODES[code] || ['🌤️', 'Clear'];
-        setWeather({ emoji, temp: temp + '°', desc });
+        setWeather({ emoji, temp: temp + '°' + unit, desc });
         if (d.daily) {
           const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
           const fc: ForecastDay[] = (d.daily.time || []).map((t: string, i: number) => {
@@ -300,7 +303,8 @@ export function useWeather(lat: number, lng: number) {
           setForecast(fc);
         }
       }).catch(() => {});
-  }, [lat, lng]);
+    return () => { cancelled = true; };
+  }, [lat, lng, unit]);
   return { ...weather, forecast };
 }
 

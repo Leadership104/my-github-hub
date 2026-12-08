@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatTemperature, useTemperatureUnit } from '@/lib/temperatureUnit';
 import { Modal } from '../ui';
 import { weatherEmoji, type Conditions } from '../api';
 
@@ -11,15 +12,15 @@ const Box = ({ v, l }: { v?: string; l: string }) => (
 const time = (iso?: string) => iso ? new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '—';
 
 export function WeatherDialog({ open, onClose, data }: { open: boolean; onClose: () => void; data?: Conditions }) {
-  const [unit, setUnit] = useState<'°C' | '°F'>('°C');
+  const [unit, setUnit] = useTemperatureUnit();
   const [dist, setDist] = useState<'Km' | 'Miles'>('Km');
   const w = data?.weather;
-  const t = (c?: number) => c == null ? '—' : `${Math.round(unit === '°C' ? c : c * 9 / 5 + 32)}${unit}`;
+  const t = (c?: number) => formatTemperature(c, unit);
   const d = (km?: number, s = '') => km == null ? '—' : `${(dist === 'Km' ? km : km * 0.621371).toFixed(1)} ${dist === 'Km' ? 'Km' : 'Mi'}${s}`;
   return (
     <Modal open={open} onClose={onClose} title="Weather">
       <div className="space-y-4">
-        <div className="flex flex-wrap justify-center gap-3"><Seg value={unit} options={['°C', '°F']} onChange={setUnit} /><Seg value={dist} options={['Km', 'Miles']} onChange={setDist} /></div>
+        <div className="flex flex-wrap justify-center gap-3"><Seg value={unit === 'C' ? '°C' : '°F'} options={['°C', '°F']} onChange={(value) => setUnit(value === '°C' ? 'C' : 'F')} /><Seg value={dist} options={['Km', 'Miles']} onChange={setDist} /></div>
         {!w ? <p className="text-sm text-muted-foreground">Weather isn't available right now.</p> : <>
           <div className="rounded-md bg-card p-3 text-center font-display text-lg font-bold shadow-card">Today's Forecast - {w.summary ?? w.text}</div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

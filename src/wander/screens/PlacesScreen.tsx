@@ -34,7 +34,7 @@ export default function PlacesScreen() {
   return (
     <AppShell title="Places">
       <div className="grid grid-cols-3 gap-2">
-        {cats.map((c) => <button key={c} onClick={() => setCat(c)} className={`min-h-12 rounded-md px-1 py-2.5 text-sm font-medium text-primary-foreground sm:text-base ${c === cat ? 'bg-primary' : 'bg-muted-foreground'}`}>{c}</button>)}
+        {cats.map((c) => <button key={c} onClick={() => setCat(c)} className={`min-h-12 min-w-0 whitespace-nowrap rounded-md px-1 py-2.5 text-[clamp(0.625rem,3.5vw,0.875rem)] font-medium leading-tight tracking-tight text-primary-foreground sm:text-base ${c === cat ? 'bg-primary' : 'bg-muted-foreground'}`}>{c}</button>)}
       </div>
       <div className="mt-5"><SearchBar onSearch={(q) => setSel({ title: q, query: q })} /></div>
       {favorites.length>0 && <section className="mt-5"><h2 className="text-sm font-semibold">Saved locations</h2><div className="mt-2 flex gap-2 overflow-x-auto">{favorites.map(p=><Button key={p.placeId} variant="outline" className="shrink-0" onClick={()=>go({name:'place',id:p.placeId})}>{p.name}</Button>)}</div></section>}

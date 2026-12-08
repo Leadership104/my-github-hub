@@ -5,6 +5,7 @@ import { SharedAppContext } from './lib/sharedApp';
 import { normalizeTripIds } from './lib/sharedTrips';
 import { useTripSync } from './lib/useTripSync';
 import { Switch } from './wander/ui';
+import { useTemperatureUnit } from './lib/temperatureUnit';
 const WanderRoot = lazy(() => import('./wander/WanderRoot'));
 import { useI18n, SUPPORTED_LANGUAGES, type LangCode } from './i18n';
 import { useLocation, useWeather, useCryptoPrices, useMetalPrices, useBTCMerchants, useTravelSafety, preciseReverseGeocode } from './hooks';
@@ -293,7 +294,8 @@ export default function App() {
     }
   }, []);
 
-  const { forecast, ...weather } = useWeather(lat, lng);
+  const [temperatureUnit, setTemperatureUnit] = useTemperatureUnit();
+  const { forecast, ...weather } = useWeather(lat, lng, temperatureUnit);
   const prices = useCryptoPrices();
   const metals = useMetalPrices();
   const { merchants, loading: merchantsLoading } = useBTCMerchants(lat, lng);
@@ -549,7 +551,20 @@ export default function App() {
                   </div>
                 </div>
                 <div className="border-t border-black/10 pt-2">
-                  <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground mb-1">7-day forecast</div>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">7-day forecast</div>
+                    <div className="flex overflow-hidden rounded-md border border-border" aria-label="Temperature unit">
+                      {(['C', 'F'] as const).map(unit => (
+                        <button
+                          key={unit}
+                          onClick={() => setTemperatureUnit(unit)}
+                          aria-pressed={temperatureUnit === unit}
+                          aria-label={`Show temperature in degrees ${unit === 'C' ? 'Celsius' : 'Fahrenheit'}`}
+                          className={`px-2 py-1 text-[11px] font-bold ${temperatureUnit === unit ? 'bg-kipita-red text-white' : 'bg-card text-foreground'}`}
+                        >°{unit}</button>
+                      ))}
+                    </div>
+                  </div>
                   {forecast.length === 0 ? (
                     <div className="text-[11px] text-muted-foreground py-2">Loading forecast…</div>
                   ) : (
