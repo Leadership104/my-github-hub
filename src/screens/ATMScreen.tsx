@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { BTCMerchant } from '../types';
+import { merchantBitcoinATMs, nearbyBitcoinATMs, searchBitcoinATMs, validCoordinates, type BitcoinATM } from '../lib/bitcoinAtms';
 
 interface Props {
   lat: number;
@@ -37,6 +38,25 @@ export default function ATMScreen({ lat, lng, merchants, onBack, onViewOnMap }: 
   const [activeTab, setActiveTab] = useState<'atm' | 'bank' | 'btc'>('atm');
   const [atms, setAtms] = useState<ATMResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [bitcoinResults, setBitcoinResults] = useState<BitcoinATM[]>([]);
+  const [bitcoinLoading, setBitcoinLoading] = useState(false);
+  const [bitcoinError, setBitcoinError] = useState(false);
+
+  useEffect(() => {
+    setBitcoinResults([]);
+    setBitcoinError(false);
+    if (activeTab !== 'btc' || !validCoordinates(lat, lng)) {
+      setBitcoinLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    setBitcoinLoading(true);
+    searchBitcoinATMs(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, lat, lng, controller.signal)
+      .then(results => { if (!controller.signal.aborted) setBitcoinResults(results); })
+      .catch(() => { if (!controller.signal.aborted) setBitcoinError(true); })
+      .finally(() => { if (!controller.signal.aborted) setBitcoinLoading(false); });
+    return () => controller.abort();
+  }, [activeTab, lat, lng]);
 
   useEffect(() => {
     if ((activeTab !== 'atm' && activeTab !== 'bank') || !lat || !lng) return;
@@ -187,21 +207,7 @@ export default function ATMScreen({ lat, lng, merchants, onBack, onViewOnMap }: 
     return () => { cancelled = true; overpassCtl.abort(); };
   }, [activeTab, lat, lng]);
 
-  const btcAtms = merchants
-    .filter(m =>
-      m.type === 'atm' ||
-      m.tags?.['currency:XBT'] === 'yes' ||
-      m.tags?.['payment:bitcoin'] === 'yes' ||
-      m.tags?.['payment:bitcoin_lightning'] === 'yes'
-    )
-    .map(m => ({
-      lat: m.lat,
-      lng: m.lng,
-      name: m.name || 'Bitcoin ATM',
-      distance: lat && lng ? haversineKm(lat, lng, m.lat, m.lng) : undefined,
-    }))
-    .sort((a, b) => (a.distance ?? 99) - (b.distance ?? 99))
-    .slice(0, 30);
+  const btcAtms = nearbyBitcoinATMs([...bitcoinResults, ...merchantBitcoinATMs(merchants)], lat, lng);
 
   return (
     <div className="flex flex-col h-full overflow-hidden screen-enter">
@@ -308,16 +314,22 @@ export default function ATMScreen({ lat, lng, merchants, onBack, onViewOnMap }: 
             {/* Info banner */}
             <div className="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-kipita-sm mb-4">
               <span className="text-xl flex-shrink-0">₿</span>
-              <p className="text-xs text-amber-800 font-medium">
-                Bitcoin ATMs sourced from BTCMap — the global Bitcoin merchant directory.
-              </p>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-amber-800 font-medium">Bitcoin ATMs within 20 miles, nearest first.</p>
+                <a href="https://coinatmradar.com/bitcoin-atm-near-me/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-kipita-red underline mt-2">More on Coin ATM Radar <span className="ms text-sm">open_in_new</span></a>
+              </div>
             </div>
 
-            {btcAtms.length === 0 ? (
+            {bitcoinLoading && btcAtms.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 gap-3">
+                <div className="w-8 h-8 border-2 border-kipita-red border-t-transparent rounded-full animate-spin" />
+                <p className="text-muted-foreground text-sm">Finding Bitcoin ATMs nearby…</p>
+              </div>
+            ) : btcAtms.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground text-sm">
                 <div className="text-3xl mb-3">₿</div>
-                <p>No Bitcoin ATMs found in this area.</p>
-                <p className="text-xs mt-1">Try a larger city or check BTCMap.org</p>
+                <p>{bitcoinError ? 'Bitcoin ATM search is temporarily unavailable.' : 'No Bitcoin ATMs found within 20 miles.'}</p>
+                <p className="text-xs mt-2">Use Coin ATM Radar above to check additional listings.</p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -336,7 +348,7 @@ export default function ATMScreen({ lat, lng, merchants, onBack, onViewOnMap }: 
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-bold text-foreground truncate">{atm.name}</div>
-                        <div className="text-xs text-muted-foreground">Bitcoin ATM</div>
+                        <div className="text-xs text-muted-foreground truncate">{atm.address || 'Bitcoin ATM'}</div>
                       </div>
                       {atm.distance != null && (
                         <span className="text-xs font-semibold text-muted-foreground flex-shrink-0 bg-muted px-2 py-0.5 rounded-full">

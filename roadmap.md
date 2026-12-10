@@ -1,5 +1,6 @@
 # Current tasks
 
-- [x] Fix the Entertainment label so it fits its box on narrow screens in both app displays.
-- [x] Persist the Celsius/Fahrenheit choice and apply it to weather headers, forecasts, and both app displays.
-- [x] Run focused regression tests and verify both fixes visually on a phone-sized screen.
+- [x] Fix nearby Bitcoin ATM searches and exclude distant or non-ATM merchants.
+- [x] Investigate Coin ATM Radar and add its nearby-search link for additional listings.
+- [x] Run regression tests and visually verify nearby Bitcoin ATM results.
+- [ ] Import Coin ATM Radar listings into Kipita — blocked by automated-access protection and lack of an approved listing-data connection.

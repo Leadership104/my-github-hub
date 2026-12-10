@@ -9,3 +9,4 @@
 - Resolve Places photos server-side to public media URLs, rejecting URLs containing private credentials. Why: image links are visible to browsers and must never disclose API keys.
 
 - User shortcut links live in public.user_links with owner-only read/create/update/delete access and render via src/components/MyLinks.tsx on Home; only reflect mutations after confirmed success. Why: shortcuts must persist privately per account without hiding failed edits or deletions.
+- Bitcoin ATM lists combine location-restricted places-proxy searches with explicitly identified BTCMap machines, then deduplicate and distance-filter; never substitute worldwide merchants for missing local results. Why: Bitcoin-accepting shops and distant machines must not masquerade as nearby ATMs.

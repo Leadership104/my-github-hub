@@ -366,7 +366,7 @@ export function useBTCMerchants(lat: number, lng: number) {
           }));
         if (hasLoc) {
           const nearby = els.filter((m: BTCMerchant) => haversine(lat, lng, m.lat, m.lng) <= 50);
-          els = nearby.length >= 3 ? nearby : els.slice(0, 60);
+          els = nearby;
         }
         els.sort((a: BTCMerchant, b: BTCMerchant) => haversine(lat, lng, a.lat, a.lng) - haversine(lat, lng, b.lat, b.lng));
         setMerchants(els.slice(0, 100));
