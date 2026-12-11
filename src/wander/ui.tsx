@@ -132,7 +132,7 @@ export function AppShell({ title, children }: { title: string; subtitle?: string
                 <div className="fixed inset-0 z-20" onClick={() => setMenu(false)} />
                 <div className="absolute right-0 top-12 z-30 w-52 overflow-hidden rounded-md border border-border bg-card py-1 shadow-card">
                   {item(UserCircle, 'Profile & settings', () => go({ name: 'profile' }))}
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-sm"><span>Original</span><Switch label="Original" checked={false} onChange={(v) => { if (v) { setMenu(false); setInterface('classic'); } }} /></div>
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-sm"><span>Classic</span><Switch label="Classic" checked={false} onChange={(v) => { if (v) { setMenu(false); setInterface('classic'); } }} /></div>
                   {item(CalendarDays, 'Trip planner', () => go({ name: 'planner' }))}
                   {item(Users, 'Groups', () => go({ name: 'groups' }))}
                   {user ? item(LogOut, 'Sign out', async () => { await signOut(); go({ name: 'places' }); }) : item(LogOut, 'Sign in', () => go({ name: 'auth' }))}

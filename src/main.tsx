@@ -10,30 +10,25 @@ import ResetPasswordScreen from './auth/ResetPasswordScreen';
 import OAuthConsentScreen from './auth/OAuthConsentScreen';
 import kipitaSplash from './assets/kipita-splash.jpeg';
 
-import { getInterface } from './lib/interfacePref';
-
 const CONSENT_PATH = '/.lovable/oauth/consent';
 
 function AuthGate() {
   const { session, profile, loading } = useAuth();
-  const [guest, setGuest] = React.useState(() => typeof window !== 'undefined' && localStorage.getItem('kip_guest') === '1');
+  // The app opens straight away for everyone; the sign-in screen only shows when requested from the profile menu.
+  const [showAuth, setShowAuth] = React.useState(false);
 
   React.useEffect(() => {
-    const onChange = () => setGuest(localStorage.getItem('kip_guest') === '1');
-    window.addEventListener('kip-guest-changed', onChange);
-    window.addEventListener('storage', onChange);
+    const open = () => setShowAuth(true);
+    const close = () => setShowAuth(false);
+    window.addEventListener('kip-show-auth', open);
+    window.addEventListener('kip-guest-changed', close);
     return () => {
-      window.removeEventListener('kip-guest-changed', onChange);
-      window.removeEventListener('storage', onChange);
+      window.removeEventListener('kip-show-auth', open);
+      window.removeEventListener('kip-guest-changed', close);
     };
   }, []);
 
-  React.useEffect(() => {
-    if (session && guest) {
-      localStorage.removeItem('kip_guest');
-      setGuest(false);
-    }
-  }, [session, guest]);
+  React.useEffect(() => { if (session) setShowAuth(false); }, [session]);
 
   if (typeof window !== 'undefined' && window.location.pathname === '/reset-password') {
     return <ResetPasswordScreen />;
@@ -52,7 +47,7 @@ function AuthGate() {
   // MCP / OAuth consent: requires a real session (guest mode is not enough).
   if (onConsentPath) return session ? <OAuthConsentScreen /> : <AuthScreen />;
 
-  if (!session && !guest && getInterface() !== 'wander') return <AuthScreen />;
+  if (!session && showAuth) return <AuthScreen />;
   if (session && !profile?.onboarded) return <OnboardingScreen />;
   return <App />;
 }

@@ -908,7 +908,7 @@ export default function App() {
                   className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium hover:bg-muted transition-colors">
                   <span className="ms text-lg text-muted-foreground">storefront</span> Business Account
                 </button>
-                <div className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium"><span>Original</span><Switch label="Original" checked onChange={(v) => { if (!v) { setShowProfile(false); setInterface('wander'); } }} /></div>
+                <div className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium"><span>Classic</span><Switch label="Classic" checked onChange={(v) => { if (!v) { setShowProfile(false); setInterface('wander'); } }} /></div>
                 <hr className="border-border" />
                 <div className="px-4 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Tutorials</div>
                 <button
@@ -936,12 +936,21 @@ export default function App() {
                   </button>
                 ))}
                 <hr className="border-border" />
-                <button
-                  onClick={async () => { setShowProfile(false); localStorage.removeItem('kip_guest'); window.dispatchEvent(new Event('kip-guest-changed')); await signOut(); }}
-                  className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium text-kipita-red hover:bg-muted transition-colors"
-                >
-                  <span className="ms text-lg">logout</span> {t('profile.signOut')}
-                </button>
+                {user ? (
+                  <button
+                    onClick={async () => { setShowProfile(false); await signOut(); }}
+                    className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium text-kipita-red hover:bg-muted transition-colors"
+                  >
+                    <span className="ms text-lg">logout</span> {t('profile.signOut')}
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => { setShowProfile(false); window.dispatchEvent(new Event('kip-show-auth')); }}
+                    className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-bold text-kipita-red hover:bg-muted transition-colors"
+                  >
+                    <span className="ms text-lg">login</span> Sign in
+                  </button>
+                )}
               </>
             ) : (
               <div className="max-h-[320px] overflow-y-auto">
