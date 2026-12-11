@@ -11,7 +11,7 @@ export function InterfaceCard() {
     <Card className="mt-4">
       <div className="flex items-center justify-between gap-3 text-sm">
         <span className="min-w-0"><span className="block font-semibold">Classic</span></span>
-        <Switch label="Classic" checked={false} onChange={(v) => { if (v) setInterface('classic'); }} />
+        <Switch label="Classic" checked onChange={(v) => { if (!v) setInterface('classic'); }} />
       </div>
     </Card>
   );
