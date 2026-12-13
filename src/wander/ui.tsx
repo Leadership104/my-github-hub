@@ -119,11 +119,11 @@ export function AppShell({ title, children }: { title: string; subtitle?: string
   );
   if (embedded) return <main className="p-4"><h2 className="mb-4 text-xl font-bold">{title}</h2>{children}</main>;
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-10">
         <div className="bg-muted">
-          <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3">
-            <div className="relative order-3 min-w-0">
+          <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center px-4 py-3">
+            <div className="relative order-2 col-start-2 row-start-1 min-w-0 sm:order-3 sm:col-auto sm:row-auto">
               <button aria-label="Profile & settings" onClick={() => setMenu(!menu)} className="flex min-w-0 items-center gap-2 outline-none sm:gap-3">
                 <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-primary-foreground ${active?.bg ?? 'bg-w-places'}`}>{name[0]?.toUpperCase()}</span>
                 
@@ -139,15 +139,15 @@ export function AppShell({ title, children }: { title: string; subtitle?: string
                 </div>
               </>}
             </div>
-            <span className="order-1 min-w-0 truncate font-display text-base font-bold">Hi! {name}</span>
-            <div className="order-2 flex shrink-0 items-center gap-3">
+            <span className="order-1 min-w-0 self-center font-display text-base font-bold leading-6 [overflow-wrap:anywhere]">Hi! {name}</span>
+            <div className="order-3 col-span-2 flex min-w-0 flex-wrap items-center justify-between gap-3 sm:order-2 sm:col-span-1 sm:justify-start">
               {data?.weather && (
                 <button onClick={() => setWx(true)} aria-label="Weather" className="flex items-center gap-1 text-sm font-semibold text-card-foreground">
                   <span className="text-xl">{weatherEmoji(data.weather.code)}</span>{formatTemperature(data.weather.temp, temperatureUnit)}
                 </button>
               )}
               <button onClick={() => setLoc(true)} className="flex items-center gap-1.5 text-left text-sm font-semibold leading-5 text-card-foreground">
-                <Globe className="h-6 w-6" /><span>Change<br />Location</span>
+                <Globe className="h-6 w-6 shrink-0" /><span>Change<br />Location</span>
               </button>
             </div>
           </div>
@@ -155,10 +155,10 @@ export function AppShell({ title, children }: { title: string; subtitle?: string
         <LocationSafetyBar locationName={location.name} fullAddress={location.fullAddress} countryCode={location.countryCode} lat={location.lat} lng={location.lng} onTap={() => setAdv(true)} />
       </header>
       <main className="mx-auto max-w-3xl px-4 pt-4">
-        {!isTab && <h1 className="mb-3 font-display text-2xl font-bold">{title}</h1>}
+        {!isTab && <h1 className="mb-3 font-display text-2xl font-bold leading-8 [overflow-wrap:anywhere]">{title}</h1>}
         {children}
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card">
+      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto grid max-w-3xl grid-cols-4">
           {tabs.map((t) => {
             const on = t === active;
@@ -182,7 +182,7 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
   return <div className={`rounded-lg bg-card p-4 shadow-card ${className}`}>{children}</div>;
 }
 export function Tile({ children, onClick, href }: { children: ReactNode; onClick?: () => void; href?: string }) {
-  const cls = 'flex min-h-32 min-w-0 flex-col items-center justify-center gap-2 rounded-xl border-2 border-border bg-card p-3 text-center font-display text-lg font-bold leading-7 text-card-foreground shadow-card transition hover:-translate-y-0.5 [overflow-wrap:anywhere]';
+  const cls = 'flex min-h-32 min-w-0 flex-col items-center justify-center gap-2 rounded-xl border-2 border-border bg-card p-3 text-center font-display text-base font-bold leading-6 sm:text-lg sm:leading-7 text-card-foreground shadow-card transition hover:-translate-y-0.5 [overflow-wrap:anywhere]';
   return href ? <a href={href} target="_blank" rel="noreferrer" className={cls}>{children}</a> : <button type="button" onClick={onClick} className={cls}>{children}</button>;
 }
 

@@ -41,9 +41,9 @@ export function PlaceResults({ title, query, coords, onBack }: { title: string; 
   return (
     <section>
       <button onClick={onBack} aria-label="Back" className="p-1"><ArrowLeft className="h-6 w-6" /></button>
-      <h2 className="mt-1 font-display text-2xl font-bold">Showing results for {title}</h2>
+      <h2 className="mt-1 font-display text-2xl font-bold leading-8 [overflow-wrap:anywhere]">Showing results for {title}</h2>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button onClick={() => setOpenOnly(!openOnly)} className="flex items-center gap-2 rounded-full border-2 border-foreground px-4 py-1.5 text-sm"><span className={`h-4 w-4 rounded-full border ${openOnly ? 'border-w-success bg-w-success' : 'bg-muted'}`} />Show only Currently Open</button>
+        <button onClick={() => setOpenOnly(!openOnly)} className="flex min-w-0 items-center gap-2 rounded-full border-2 border-foreground px-4 py-1.5 text-sm"><span className={`h-4 w-4 shrink-0 rounded-full border ${openOnly ? 'border-w-success bg-w-success' : 'bg-muted'}`} />Show only Currently Open</button>
         <select value={sort} onChange={(e) => setSort(e.target.value as 'distance' | 'rating')} className="border-b border-border bg-transparent py-1.5 text-sm outline-none" aria-label="Sort"><option value="distance">Sort by Distance</option><option value="rating">Sort by Rating</option></select>
       </div>
       <div className="mt-4 space-y-3">
@@ -54,15 +54,15 @@ export function PlaceResults({ title, query, coords, onBack }: { title: string; 
           const photo = p.photoUrl || (p.photoName ? photos.data?.[p.photoName] : undefined);
           return (
             <article key={p.id} className="bg-card p-4 shadow-card">
-              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 sm:gap-4">
+              <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-[auto_minmax(0,1fr)] sm:gap-4">
                 <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-primary bg-muted sm:h-24 sm:w-24">{photo && <img src={photo} alt={p.name} className="h-full w-full object-cover" loading="lazy" />}</div>
                 <div className="min-w-0">
-                  <div className="grid gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-2"><p className="font-display text-lg font-bold leading-7">{p.name}</p>{p.openNow !== undefined && <span className={`text-sm font-semibold ${p.openNow ? 'text-w-success' : 'text-w-danger'}`}>{p.openNow ? 'OPEN' : 'Closed'}</span>}</div>
+                  <div className="grid gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-2"><p className="font-display text-lg font-bold leading-7 [overflow-wrap:anywhere]">{p.name}</p>{p.openNow !== undefined && <span className={`text-sm font-semibold ${p.openNow ? 'text-w-success' : 'text-w-danger'}`}>{p.openNow ? 'OPEN' : 'Closed'}</span>}</div>
                   <div className="mt-2 flex flex-wrap items-center gap-x-2 text-sm"><span className="inline-flex items-center gap-1"><Star className="h-4 w-4 fill-w-accent text-w-accent" />{(p.rating ?? 0).toFixed(1)} ({p.reviews ?? 0})</span><span>{p.miles.toFixed(2)} mi Away</span></div>
-                  <p className="mt-2 text-sm leading-6">{p.address}</p>
+                  <p className="mt-2 text-sm leading-6 [overflow-wrap:anywhere]">{p.address}</p>
                 </div>
               </div>
-              <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center text-xs font-medium sm:text-sm">
+              <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center text-xs font-medium [overflow-wrap:anywhere] sm:text-sm">
                 {p.phone ? <a href={`tel:${p.phone}`} className="flex flex-col items-center gap-1 sm:flex-row sm:justify-center"><span className="rounded-full bg-w-success p-2 text-primary-foreground"><Phone className="h-4 w-4" /></span>CALL</a> : <span className="flex flex-col items-center gap-1 opacity-40 sm:flex-row sm:justify-center"><span className="rounded-full bg-w-success p-2 text-primary-foreground"><Phone className="h-4 w-4" /></span>CALL</span>}
                 <a href={`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&destination_place_id=${p.id}`} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 sm:flex-row sm:justify-center"><span className="rounded-full bg-w-perks p-2 text-primary-foreground"><MapIcon className="h-4 w-4" /></span>DIRECTIONS</a>
                 <button onClick={() => go({ name: 'place', id: p.id })} className="flex flex-col items-center gap-1 sm:flex-row sm:justify-center"><span className="rounded-full bg-primary p-2 text-primary-foreground"><Info className="h-4 w-4" /></span>MORE INFO</button>

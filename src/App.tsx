@@ -511,7 +511,7 @@ export default function App() {
       <ToastHost />
 
       {/* Top Bar */}
-      <header className="h-[64px] bg-white border-b border-black/40 shadow-sm flex items-center pl-2 pr-3 gap-2 relative z-[100] flex-shrink-0">
+      <header className="min-h-[64px] bg-card border-b border-border shadow-sm flex flex-wrap items-center px-3 py-2 gap-2 relative z-[100] flex-shrink-0">
         <div className="flex-shrink-0">
           <img src={kipitaLogo} alt="Kipita" className="h-8 w-auto" />
         </div>
@@ -525,7 +525,7 @@ export default function App() {
           </div>
           <span className="ms text-sm text-kipita-navy/60">expand_more</span>
         </button>
-        <div className="flex items-center gap-1 flex-shrink-0 ml-1 relative">
+        <div className="order-4 flex w-full items-center justify-between gap-2 relative min-[400px]:order-none min-[400px]:w-auto min-[400px]:justify-start">
           <button
             onClick={() => setShowForecast(v => !v)}
             className="flex items-center gap-0.5 px-1.5 py-1.5 rounded-kipita-sm text-xs font-bold text-kipita-navy hover:bg-black/5 transition-colors"
@@ -539,7 +539,7 @@ export default function App() {
           {showForecast && (
             <>
               <div className="fixed inset-0 z-[110]" onClick={() => setShowForecast(false)} />
-              <div className="absolute top-full right-0 mt-1 z-[120] w-72 bg-white rounded-kipita shadow-xl border border-black/10 p-3">
+              <div className="fixed top-28 inset-x-3 z-[120] bg-card min-[400px]:absolute min-[400px]:top-full min-[400px]:left-auto min-[400px]:right-0 min-[400px]:mt-1 min-[400px]:w-72 rounded-kipita shadow-xl border border-black/10 p-3">
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <div className="text-xs font-bold text-kipita-navy">{locationName?.split(',')[0] || 'Current'}</div>
@@ -591,7 +591,7 @@ export default function App() {
           </button>
         </div>
         <button aria-label="Profile & settings" onClick={() => setShowProfile(!showProfile)}
-          className="ml-auto w-10 h-10 rounded-full bg-black/5 hover:bg-black/10 transition-colors flex items-center justify-center overflow-hidden flex-shrink-0">
+          className="order-3 ml-auto w-10 h-10 rounded-full min-[400px]:order-none bg-black/5 hover:bg-black/10 transition-colors flex items-center justify-center overflow-hidden flex-shrink-0">
           {profile?.avatar_url ? (
             <img src={profile.avatar_url} alt="Profile" className="w-full h-full object-cover rounded-full" />
           ) : (
@@ -866,8 +866,8 @@ export default function App() {
                 <span className="ms text-4xl text-muted-foreground">account_circle</span>
               )}
               <div className="min-w-0">
-                <div className="text-sm font-bold truncate">{profile?.display_name || user?.email?.split('@')[0] || t('profile.guest')}</div>
-                <div className="text-xs text-muted-foreground truncate">{user?.email || t('profile.notSignedIn')}</div>
+                <div className="text-sm font-bold leading-5 [overflow-wrap:anywhere]">{profile?.display_name || user?.email?.split('@')[0] || t('profile.guest')}</div>
+                <div className="text-xs text-muted-foreground leading-5 [overflow-wrap:anywhere]">{user?.email || t('profile.notSignedIn')}</div>
               </div>
             </div>
             <hr className="border-border" />

@@ -11,3 +11,5 @@
 - User shortcut links live in public.user_links with owner-only read/create/update/delete access and render via src/components/MyLinks.tsx on Home; only reflect mutations after confirmed success. Why: shortcuts must persist privately per account without hiding failed edits or deletions.
 - Bitcoin ATM lists combine location-restricted places-proxy searches with explicitly identified BTCMap machines, then deduplicate and distance-filter; never substitute worldwide merchants for missing local results. Why: Bitcoin-accepting shops and distant machines must not masquerade as nearby ATMs.
 - The app renders without a session; AuthGate shows AuthScreen only on the `kip-show-auth` event (profile menu) or the OAuth consent path, and closes it on `kip-guest-changed` or a new session. Why: sign-in is optional and must never block entry.
+
+- Places category labels, result names, and profile greetings must wrap within flexible mobile layouts rather than truncate or shrink to tiny type. Why: complete words and names must remain readable on narrow phones.

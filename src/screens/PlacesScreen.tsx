@@ -382,7 +382,7 @@ function PlaceCard({ p, lat, lng, onOpen, onToast }: { p: LivePlace; lat: number
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="font-bold text-sm truncate">{p.name}</div>
+          <div className="font-bold text-sm leading-5 [overflow-wrap:anywhere]">{p.name}</div>
           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
             {p.rating && (
               <span className="flex items-center gap-0.5 text-xs font-bold text-amber-500">
@@ -404,7 +404,7 @@ function PlaceCard({ p, lat, lng, onOpen, onToast }: { p: LivePlace; lat: number
               </span>
             )}
           </div>
-          {p.address && <div className="text-[10px] text-muted-foreground mt-0.5 truncate">{p.address}</div>}
+          {p.address && <div className="text-[10px] text-muted-foreground mt-0.5 leading-4 [overflow-wrap:anywhere]">{p.address}</div>}
         </div>
         <div className="flex flex-col items-center justify-between self-stretch flex-shrink-0 py-1">
           <button onClick={handleFav}
@@ -850,8 +850,8 @@ export default function PlacesScreen({ locationName = 'Current location', lat = 
                     : <div className="w-full h-full flex items-center justify-center text-xl">📍</div>}
                   <Heart className="absolute top-1 right-1 w-3 h-3 fill-kipita-red text-kipita-red drop-shadow" />
                 </div>
-                <p className="text-[11px] font-semibold text-foreground truncate">{f.name}</p>
-                {f.typeLabel && <p className="text-[9px] text-muted-foreground truncate">{f.typeLabel}</p>}
+                <p className="text-[11px] font-semibold text-foreground leading-4 [overflow-wrap:anywhere]">{f.name}</p>
+                {f.typeLabel && <p className="text-[9px] text-muted-foreground leading-4 [overflow-wrap:anywhere]">{f.typeLabel}</p>}
               </button>
             );
           })}
@@ -1446,7 +1446,7 @@ export default function PlacesScreen({ locationName = 'Current location', lat = 
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      <div className="font-bold text-sm truncate">{p.name}</div>
+                      <div className="font-bold text-sm leading-5 [overflow-wrap:anywhere]">{p.name}</div>
                       {p.typeLabel && <div className="text-[10px] text-muted-foreground">{p.typeLabel}</div>}
 
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
@@ -1468,7 +1468,7 @@ export default function PlacesScreen({ locationName = 'Current location', lat = 
                         {p.priceLevel && <span className="text-[10px] text-muted-foreground">{p.priceLevel.replace('PRICE_LEVEL_', '')}</span>}
                       </div>
 
-                      <div className="flex items-center gap-2 mt-1">
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
                         {isClosed ? (
                           <>
                             <span className="text-[10px] font-bold text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">CLOSED</span>
@@ -1487,9 +1487,9 @@ export default function PlacesScreen({ locationName = 'Current location', lat = 
                       </div>
 
                       {mustTry && (
-                        <div className="flex items-center gap-1 mt-1.5 text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full w-fit max-w-full truncate">
+                        <div className="flex items-center gap-1 mt-1.5 text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full w-fit max-w-full">
                           <ChefHat className="w-2.5 h-2.5 flex-shrink-0" />
-                          <span className="truncate">{mustTry}</span>
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{mustTry}</span>
                         </div>
                       )}
                     </div>
@@ -1582,7 +1582,7 @@ export default function PlacesScreen({ locationName = 'Current location', lat = 
                       {p.reviewCount > 0 && <span className="text-xs text-muted-foreground">({p.reviewCount.toLocaleString()})</span>}
                       {p.priceLevel && <span className="text-xs text-muted-foreground">{p.priceLevel.replace('PRICE_LEVEL_', '')}</span>}
                     </div>
-                    {p.address && <div className="text-xs text-muted-foreground mt-1 truncate">{p.address}</div>}
+                    {p.address && <div className="text-xs text-muted-foreground mt-1 leading-5 [overflow-wrap:anywhere]">{p.address}</div>}
                   </div>
                 </div>
                 <div className="flex gap-2 mt-3">
