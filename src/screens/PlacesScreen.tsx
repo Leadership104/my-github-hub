@@ -2105,7 +2105,7 @@ export default function PlacesScreen({ locationName = 'Current location', lat = 
                 className="btn-outline-3d flex flex-col items-center gap-2 p-4 rounded-kipita transition-transform hover:scale-105 active:scale-95"
                 style={{ borderColor: color }}
               >
-                <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ backgroundColor: color + '22' }}>
+                <div className="icon-badge w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center" style={{ backgroundColor: color + '33', border: `1px solid ${color}55` }}>
                   <span className="text-2xl">{section.emoji}</span>
                 </div>
                 <span className="text-xs font-semibold" style={{ color }}>{section.label}</span>

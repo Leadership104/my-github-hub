@@ -251,13 +251,13 @@ export default function HomeScreen({ weather, forecast, locationName, fullAddres
             <button
               key={item.id}
               onClick={() => handleEssentialTap(item.id)}
-              className="btn-outline-3d flex flex-col items-center justify-center gap-1 py-2 rounded-kipita-sm"
+              className="btn-outline-3d flex flex-col items-center justify-center gap-1.5 py-2.5 md:py-3 rounded-kipita-sm"
               style={{ borderColor: item.color }}
             >
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: item.color + '22' }}>
+              <div className="icon-badge w-10 h-10 md:w-12 md:h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: item.color + '33', border: `1px solid ${item.color}55` }}>
                 {item.render()}
               </div>
-              <span className="text-[10px] font-bold" style={{ color: item.color }}>{item.label}</span>
+              <span className="text-[10px] md:text-xs font-bold" style={{ color: item.color }}>{item.label}</span>
             </button>
           ))}
         </div>
@@ -270,13 +270,13 @@ export default function HomeScreen({ weather, forecast, locationName, fullAddres
             <button
               key={cat.id}
               onClick={() => cat.id === 'recreation' ? onSwitchTab('recreation') : onSwitchTab('places', cat.hint)}
-              className="btn-outline-3d flex flex-col items-center justify-center gap-1 py-2.5 rounded-kipita-sm"
+              className="btn-outline-3d flex flex-col items-center justify-center gap-1.5 py-2.5 md:py-3 rounded-kipita-sm"
               style={{ borderColor: '#3182CE' }}
             >
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: '#3182CE22' }}>
+              <div className="icon-badge w-10 h-10 md:w-12 md:h-12 rounded-xl flex items-center justify-center" style={{ backgroundColor: '#3182CE33', border: '1px solid #3182CE55' }}>
                 <span className="text-2xl">{cat.emoji}</span>
               </div>
-              <span className="text-[10px] font-semibold text-center leading-tight whitespace-pre-line text-foreground">
+              <span className="text-[10px] md:text-xs font-semibold text-center leading-tight whitespace-pre-line text-foreground">
                 {cat.label}
               </span>
             </button>
@@ -291,7 +291,9 @@ export default function HomeScreen({ weather, forecast, locationName, fullAddres
           style={{ borderColor: '#805AD5' }}
         >
           <div className="flex items-center gap-3">
-            <span className="text-xl">🎁</span>
+            <div className="icon-badge w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: '#805AD533', border: '1px solid #805AD555' }}>
+              <span className="text-xl">🎁</span>
+            </div>
             <span className="text-sm font-extrabold text-foreground">Kipita Perks</span>
           </div>
           <span className="ms text-muted-foreground text-xl">chevron_right</span>

@@ -166,8 +166,9 @@ body {
 .btn-outline-3d {
   position: relative;
   background: #ffffff;
-  border-width: 0;
+  border-width: 1.5px;
   border-style: solid;
+  border-color: hsl(var(--border));
   transition: transform 220ms cubic-bezier(.34,1.56,.64,1),
               box-shadow 220ms ease,
               background 220ms ease;
@@ -177,13 +178,6 @@ body {
     0 6px 16px -6px hsl(220 30% 12% / 0.10);
   transform: translateY(0);
   will-change: transform, box-shadow;
-}
-.btn-outline-3d::before {
-  content: '';
-  position: absolute; inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(180deg, hsl(0 0% 100% / 0.60) 0%, hsl(0 0% 100% / 0) 100%);
-  pointer-events: none;
 }
 .btn-outline-3d:hover {
   transform: translateY(-2px);
@@ -199,6 +193,14 @@ body {
     0 1px 0 hsl(220 20% 88%),
     0 1px 3px hsl(220 30% 12% / 0.05);
   transition-duration: 80ms;
+}
+@media (min-width: 768px) {
+  .btn-outline-3d {
+    border-width: 2px;
+  }
+  .btn-outline-3d .icon-badge {
+    filter: saturate(1.18) contrast(1.06);
+  }
 }
 
 /* Glass surface — translucent with subtle border */
