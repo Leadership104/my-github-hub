@@ -9,7 +9,7 @@ test('a downloaded area includes the street-level tile of a saved place inside i
   const keys = new Set(tilesForRegion(alexandria));
   expect(keys.has('0/0/0')).toBe(true);
   // Old Town Alexandria, VA at zoom 14
-  expect(keys.has('14/4685/6269')).toBe(true);
+  expect(keys.has('14/4685/6273')).toBe(true);
   expect(regionCovers(alexandria, 38.8049, -77.0841)).toBe(true);
   expect(regionCovers(alexandria, -8.65, 115.13)).toBe(false);
 });

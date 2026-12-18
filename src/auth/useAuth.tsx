@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { clearSavedLocationsCache } from '@/lib/savedLocationsCache';
 
 export interface Profile {
   id: string;
@@ -49,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // CRITICAL: subscribe BEFORE getSession to avoid missed events
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      if (_event === 'SIGNED_OUT') clearSavedLocationsCache();
       setSession(s);
       if (s?.user) {
         // defer to avoid deadlock on the auth callback
@@ -68,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadProfile]);
 
   const signOut = useCallback(async () => {
+    clearSavedLocationsCache();
     await supabase.auth.signOut();
     setProfile(null);
   }, []);

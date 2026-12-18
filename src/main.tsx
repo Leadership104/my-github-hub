@@ -1,6 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import OfflineMapsScreen from './screens/OfflineMapsScreen';
+import { registerOfflineApp } from './lib/offlineApp';
+void registerOfflineApp().catch(() => {});
 import './index.css';
 import { I18nProvider } from './i18n';
 import { AuthProvider, useAuth } from './auth/useAuth';
@@ -13,6 +16,7 @@ import kipitaSplash from './assets/kipita-splash.jpeg';
 const CONSENT_PATH = '/.lovable/oauth/consent';
 
 function AuthGate() {
+  const offlineRequested = new URLSearchParams(window.location.search).has('offline-map');
   const { session, profile, loading } = useAuth();
   // The app opens straight away for everyone; the sign-in screen only shows when requested from the profile menu.
   const [showAuth, setShowAuth] = React.useState(false);
@@ -29,6 +33,8 @@ function AuthGate() {
   }, []);
 
   React.useEffect(() => { if (session) setShowAuth(false); }, [session]);
+
+  if (offlineRequested) return <OfflineMapsScreen />;
 
   if (typeof window !== 'undefined' && window.location.pathname === '/reset-password') {
     return <ResetPasswordScreen />;

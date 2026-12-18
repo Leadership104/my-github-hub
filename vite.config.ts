@@ -1,10 +1,23 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import path from 'path';
+import { VitePWA } from 'vite-plugin-pwa';
 import { mcpPlugin } from '@lovable.dev/mcp-js/stacks/supabase/vite';
 
 export default defineConfig({
-  plugins: [react(), mcpPlugin()],
+  plugins: [react(), mcpPlugin(), VitePWA({
+    strategies: 'generateSW', filename: 'sw.js', registerType: 'autoUpdate',
+    injectRegister: null, devOptions: { enabled: false }, manifest: false,
+    workbox: {
+      globPatterns: ['**/*.{js,css,png,jpg,jpeg,svg,woff,woff2}'],
+      maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+      navigateFallback: null,
+      runtimeCaching: [{
+        urlPattern: ({ request, url }) => request.mode === 'navigate' && url.origin === self.location.origin && !url.pathname.startsWith('/~oauth') && !url.pathname.includes('/oauth/consent') && !url.pathname.startsWith('/reset-password'),
+        handler: 'NetworkFirst', options: { cacheName: 'kipita-pages', networkTimeoutSeconds: 4, matchOptions: { ignoreSearch: true } },
+      }],
+    },
+  })],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

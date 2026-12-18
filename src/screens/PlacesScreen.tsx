@@ -1,3 +1,4 @@
+import OfflineMapsButton from '@/components/OfflineMapsButton';
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 
 import { UtensilsCrossed, BedDouble, Car, ShoppingCart, HeartPulse, Compass, Clock, MapPin, Star, ChefHat, Navigation, Search, Fuel, Shirt, Monitor, Sparkles, Zap, Wine, Stethoscope, Dumbbell, Leaf, Tent, Heart, Share2 } from 'lucide-react';
@@ -2000,6 +2001,7 @@ export default function PlacesScreen({ locationName = 'Current location', lat = 
             <h2 className="text-xl font-extrabold">Favorites</h2>
           </div>
           <p className="text-xs text-muted-foreground mt-1">{favorites.length} saved place{favorites.length === 1 ? '' : 's'}</p>
+          <div className="mt-3"><OfflineMapsButton /></div>
         </div>
         <div className="flex-1 overflow-y-auto px-5 pb-24 pt-3 space-y-3">
           {favorites.length === 0 ? (
@@ -2041,6 +2043,7 @@ export default function PlacesScreen({ locationName = 'Current location', lat = 
         </div>
 
 
+        <div className="mb-3"><OfflineMapsButton /></div>
         {/* Search bar */}
         <form
           onSubmit={e => { e.preventDefault(); handleSearch(searchQ); }}

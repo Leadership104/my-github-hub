@@ -206,12 +206,12 @@ export async function readOfflineResource(url: string, wantsJson: boolean): Prom
 }
 
 /* ── Download ── */
-async function fetchBuffer(url: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+async function fetchBuffer(url: string, signal?: AbortSignal, allowMissing = false): Promise<ArrayBuffer> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(url, { signal });
-      if (res.status === 404 || res.status === 204) return new ArrayBuffer(0); // no map data here (open sea)
+      if (allowMissing && (res.status === 404 || res.status === 204)) return new ArrayBuffer(0); // no map data here (open sea)
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await res.arrayBuffer();
     } catch (e) {
@@ -223,9 +223,14 @@ async function fetchBuffer(url: string, signal?: AbortSignal): Promise<ArrayBuff
 }
 async function runPool<T>(items: T[], size: number, worker: (item: T) => Promise<void>): Promise<void> {
   let next = 0;
-  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => {
-    while (next < items.length) await worker(items[next++]);
+  let failed = false;
+  const outcomes = await Promise.allSettled(Array.from({ length: Math.min(size, items.length) }, async () => {
+    while (!failed && next < items.length) {
+      try { await worker(items[next++]); } catch (e) { failed = true; throw e; }
+    }
   }));
+  const failure = outcomes.find(o => o.status === 'rejected');
+  if (failure?.status === 'rejected') throw failure.reason;
 }
 
 export async function downloadRegion(
@@ -236,7 +241,9 @@ export async function downloadRegion(
   try { await navigator.storage?.persist?.(); } catch { /* best effort */ }
 
   // 1. Style, label fonts and icons (shared by every area).
-  const style: StyleJson = await (await fetch(STYLE_URL, { signal })).json();
+  const styleResponse = await fetch(STYLE_URL, { signal });
+  if (!styleResponse.ok) throw new Error('Map style unavailable');
+  const style: StyleJson = await styleResponse.json();
   const source = style.sources?.openmaptiles;
   const tileJson = source?.url ? await (await fetch(source.url, { signal })).json() : source;
   const template: string | undefined = tileJson?.tiles?.[0];
@@ -266,7 +273,7 @@ export async function downloadRegion(
   onProgress({ done, total });
 
   await runPool(missingAssets, 4, async (job) => {
-    const buf = await fetchBuffer(job.url, signal);
+    const buf = await fetchBuffer(job.url, signal, job.key.startsWith('glyphs/'));
     await idbPutMany('assets', [[job.key, job.text ? new TextDecoder().decode(buf) : buf]]);
     onProgress({ done: ++done, total });
   });
@@ -278,13 +285,18 @@ export async function downloadRegion(
   const flush = async () => { const batch = pending; pending = []; await idbPutMany('tiles', batch); };
   await runPool(missingTiles, 6, async (key) => {
     const [z, x, y] = key.split('/');
-    const buf = await fetchBuffer(template.replace('{z}', z).replace('{x}', x).replace('{y}', y), signal);
+    const buf = await fetchBuffer(template.replace('{z}', z).replace('{x}', x).replace('{y}', y), signal, true);
     bytes += buf.byteLength;
     pending.push([key, buf]);
     if (pending.length >= 24) await flush();
     onProgress({ done: ++done, total });
   });
   await flush();
+
+  if (signal?.aborted) throw new DOMException('Download cancelled', 'AbortError');
+  // Include reused tiles in the area's size, not just the bytes fetched this time.
+  bytes = 0;
+  await runPool(keys, 12, async key => { bytes += (await idbGet<ArrayBuffer>('tiles', key))?.byteLength || 0; });
 
   const region: OfflineRegion = {
     id: `r-${Date.now()}`, name: area.name, lat: area.lat, lng: area.lng, radiusKm: area.radiusKm,

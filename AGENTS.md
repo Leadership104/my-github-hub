@@ -13,3 +13,5 @@
 - The app renders without a session; AuthGate shows AuthScreen only on the `kip-show-auth` event (profile menu) or the OAuth consent path, and closes it on `kip-guest-changed` or a new session. Why: sign-in is optional and must never block entry.
 
 - Places category labels, result names, and profile greetings must wrap within flexible mobile layouts rather than truncate or shrink to tiny type. Why: complete words and names must remain readable on narrow phones.
+
+- Offline maps use a shared MapLibre viewer and device tile storage; the generated app-shell worker registers only on published, non-framed sites. Why: downloads must work without service without caching Lovable previews.

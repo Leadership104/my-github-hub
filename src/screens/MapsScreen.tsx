@@ -1,3 +1,4 @@
+import OfflineMapsButton from '@/components/OfflineMapsButton';
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import L from 'leaflet';
 import { getCategories, CATEGORY_SUBS } from '../data';
@@ -779,6 +780,7 @@ export default function MapsScreen({ lat, lng, merchants, loading, initialFilter
 
   return (
     <div className="flex flex-col h-full relative" onClick={() => setShowSuggestions(false)}>
+      <div className="absolute right-3 bottom-4 z-[700]"><OfflineMapsButton /></div>
       {/* Search bar with autocomplete */}
       <div className="absolute top-3 left-3 right-3 z-[500]">
         <div className="flex gap-2">

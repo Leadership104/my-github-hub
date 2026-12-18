@@ -1,3 +1,4 @@
+import OfflineMapsButton from '@/components/OfflineMapsButton';
 import { useState } from 'react';
 import { Mic, Search } from 'lucide-react';
 import { useFavorites } from '@/lib/favorites';
@@ -36,6 +37,7 @@ export default function PlacesScreen() {
       <div className="grid grid-cols-2 gap-3 min-[400px]:grid-cols-3">
         {cats.map((c) => <Button key={c} variant="ghost" onClick={() => setCat(c)} aria-pressed={c === cat} className={`min-h-12 min-w-0 !px-2 py-3 text-primary-foreground ${c === cat ? 'bg-primary hover:bg-primary' : 'bg-muted-foreground hover:bg-muted-foreground'}`}><span className="min-w-0 whitespace-normal text-sm leading-5 tracking-normal [overflow-wrap:anywhere]">{c}</span></Button>)}
       </div>
+      <div className="mt-4"><OfflineMapsButton /></div>
       <div className="mt-5"><SearchBar onSearch={(q) => setSel({ title: q, query: q })} /></div>
       {favorites.length>0 && <section className="mt-5"><h2 className="text-sm font-semibold">Saved locations</h2><div className="mt-2 flex gap-2 overflow-x-auto">{favorites.map(p=><Button key={p.placeId} variant="outline" className="max-w-[16rem] shrink-0 whitespace-normal text-left [overflow-wrap:anywhere]" onClick={()=>go({name:'place',id:p.placeId})}>{p.name}</Button>)}</div></section>}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5">{placeTiles[cat].map((t) => <Tile key={t} onClick={() => setSel({ title: t, query: tileQuery(cat, t) })}>{t}</Tile>)}</div>

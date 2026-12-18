@@ -18,6 +18,7 @@ import kipitaLogo from './assets/kipita-icon.png';
 import { buildTrip } from './lib/tripPlanner';
 // Primary screens — always in main bundle (nav tabs, hot path)
 import HomeScreen from './screens/HomeScreen';
+import OfflineMapsScreen from './screens/OfflineMapsScreen';
 import AIScreen from './screens/AIScreen';
 import TripsScreen from './screens/TripsScreen';
 import PlacesScreen from './screens/PlacesScreen';
@@ -142,6 +143,12 @@ export default function App() {
   const [editSaving, setEditSaving] = useState(false);
   const { t, lang, setLang } = useI18n();
   const { user, profile, signOut, refreshProfile } = useAuth();
+  const [showOfflineMap, setShowOfflineMap] = useState(false);
+  useEffect(() => {
+    const open = () => { setShowOfflineMap(true); const url = new URL(location.href); url.searchParams.set('offline-map', '1'); history.replaceState(null, '', url); };
+    window.addEventListener('kip-open-offline-map', open);
+    return () => window.removeEventListener('kip-open-offline-map', open);
+  }, []);
   const tripSync = useTripSync(user?.id, trips, setTrips);
   const [interfaceMode, setInterfaceMode] = useState(getInterface);
   useEffect(() => { const sync = () => setInterfaceMode(getInterface()); window.addEventListener(INTERFACE_EVENT, sync); return () => window.removeEventListener(INTERFACE_EVENT, sync); }, []);
@@ -505,6 +512,7 @@ export default function App() {
     : PRESET_LOCATIONS;
 
   const shared = { location: { lat, lng, name: locationName, fullAddress, countryCode }, updateLocation, trips, saveTrips, syncTrips: tripSync.flush, tripsReady: tripSync.ready };
+  if (showOfflineMap) return <OfflineMapsScreen lat={lat} lng={lng} locationName={locationName} onBack={() => { setShowOfflineMap(false); const url = new URL(location.href); url.searchParams.delete('offline-map'); history.replaceState(null, '', url); }} />;
   if (interfaceMode === 'wander') return <SharedAppContext.Provider value={shared}><Suspense fallback={<ScreenLoader />}><WanderRoot /></Suspense></SharedAppContext.Provider>;
   return (
     <SharedAppContext.Provider value={shared}><div className="flex flex-col h-dvh overflow-hidden bg-background">
