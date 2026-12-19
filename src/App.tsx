@@ -19,6 +19,7 @@ import { buildTrip } from './lib/tripPlanner';
 // Primary screens — always in main bundle (nav tabs, hot path)
 import HomeScreen from './screens/HomeScreen';
 import OfflineMapsScreen from './screens/OfflineMapsScreen';
+import { cacheSavedLocations, readCachedSavedLocations } from './lib/savedLocationsCache';
 import AIScreen from './screens/AIScreen';
 import TripsScreen from './screens/TripsScreen';
 import PlacesScreen from './screens/PlacesScreen';
@@ -204,10 +205,13 @@ export default function App() {
   const [savedLocations, setSavedLocations] = useState<SavedLoc[]>([]);
   const loadSavedLocations = useCallback(async () => {
     if (!user) { setSavedLocations([]); return; }
+    setSavedLocations(readCachedSavedLocations(user.id));
     try {
       const { supabase } = await import('@/integrations/supabase/client');
-      const { data } = await supabase.from('saved_locations').select('*').order('created_at', { ascending: false });
-      setSavedLocations((data as SavedLoc[]) || []);
+      const { data, error } = await supabase.from('saved_locations').select('*').order('created_at', { ascending: false });
+      if (error || !data) return;
+      cacheSavedLocations(user.id, data as SavedLoc[]);
+      setSavedLocations(data as SavedLoc[]);
     } catch { /* ignore */ }
   }, [user]);
   useEffect(() => { loadSavedLocations(); }, [loadSavedLocations]);

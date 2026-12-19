@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import OfflineMapsScreen from './screens/OfflineMapsScreen';
+import { getRegions } from './lib/offlineMap';
 import { registerOfflineApp } from './lib/offlineApp';
 void registerOfflineApp().catch(() => {});
 import './index.css';
@@ -34,7 +35,7 @@ function AuthGate() {
 
   React.useEffect(() => { if (session) setShowAuth(false); }, [session]);
 
-  if (offlineRequested) return <OfflineMapsScreen />;
+  if (offlineRequested || (!navigator.onLine && window.location.pathname === '/' && getRegions().length > 0)) return <OfflineMapsScreen />;
 
   if (typeof window !== 'undefined' && window.location.pathname === '/reset-password') {
     return <ResetPasswordScreen />;

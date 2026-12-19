@@ -24,10 +24,6 @@ export function readCachedSavedLocations(userId: string): SavedLocation[] {
     return Array.isArray(parsed) ? parsed : [];
   } catch { return []; }
 }
-/** The account whose copy is on this device; used only when the session cannot be checked offline. */
-export function cachedSavedLocationsOwner(): string | null {
-  try { return localStorage.getItem(OWNER_KEY); } catch { return null; }
-}
 /** Signing out removes the device copy so the next person cannot see it. */
 export function clearSavedLocationsCache() {
   try {

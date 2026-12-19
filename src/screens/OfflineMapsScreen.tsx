@@ -98,7 +98,7 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
       mapRef.current = map;
     })().catch(() => { if (!cancelled) setMapError('The map could not open. Try again while connected.'); });
     return () => { cancelled = true; pinMarkers.current.forEach(m => m.remove()); pinMarkers.current = []; gpsMarker.current?.remove(); gpsMarker.current = null; map?.remove(); mapRef.current = null; };
-  }, [regionId, styleRevision, online]);
+  }, [regionId, styleRevision]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -123,7 +123,7 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
   }, [mapReady, gps]);
   useEffect(() => {
     const map = mapRef.current;
-    if (!mapReady || !map) return;
+    if (!mapReady || !map || !map.isStyleLoaded()) return;
     const data: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: target && gps && (!region || (regionCovers(region, gps.lat, gps.lng) && regionCovers(region, target.lat, target.lng))) ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[gps.lng, gps.lat], [target.lng, target.lat]] } }] : [] };
     const source = map.getSource('saved-direction') as { setData: (data: GeoJSON.FeatureCollection) => void } | undefined;
     if (source) source.setData(data);
@@ -196,7 +196,7 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
         <button onClick={startGps} className={`${action} absolute bottom-10 right-3 bg-card shadow-lg`}><LocateFixed className="h-5 w-5 text-primary" />{gpsActive ? 'Stop GPS' : 'Use GPS'}</button>
       </section>
       <aside className="space-y-5 p-4 pb-10 lg:w-[380px] lg:shrink-0 lg:overflow-y-auto">
-        <p className="rounded-xl bg-muted p-3 text-sm leading-6">Maps and saved places stay on this device. GPS shows distance and direction without service. The dotted line is straight-line guidance, <strong>not a walking or driving route</strong>.</p>
+        <p className="rounded-xl bg-muted p-3 text-sm leading-6">Maps and saved places stay on this device. Clearing browser storage removes downloads. GPS shows distance and direction without service. The dotted line is straight-line guidance, <strong>not a walking or driving route</strong>.</p>
         {!appReady && <p className="text-xs leading-5 text-muted-foreground">Full offline reopening is available on the published app at kipita.com after its offline files finish saving. Downloads can be checked here, but the editor preview cannot reopen without internet.</p>}
         {gpsError && <p role="alert" className="text-sm text-primary">{gpsError}</p>}
         {gps && <p className="text-xs text-muted-foreground">GPS accuracy: about {Math.round(gps.accuracy)} m{region && !regionCovers(region, gps.lat, gps.lng) ? ' · Your position is outside this downloaded area.' : ''}</p>}

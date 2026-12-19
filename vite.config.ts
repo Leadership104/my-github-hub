@@ -28,6 +28,8 @@ export default defineConfig({
     port: 8080,
   },
   build: {
+    // Terser preserves the prebuilt MapLibre worker; esbuild double-minification breaks its expressions.
+    minify: 'terser',
     // Raise the warning limit — gzipped bundle is well under 500 KB
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
