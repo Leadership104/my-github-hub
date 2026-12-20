@@ -13,13 +13,13 @@ import {
   regionCovers, tilesForRegion, type DownloadProgress, type OfflineRegion,
 } from '@/lib/offlineMap';
 import { offlineAppReady } from '@/lib/offlineApp';
+import { offlineSavedPlaces, type OfflineSavedPlace as Pin } from '@/lib/offlineSavedPlaces';
 
 setWorkerUrl(workerUrl);
 addProtocol(OFFLINE_PROTOCOL, async (params) => {
   const result = await readOfflineResource(params.url, params.type === 'json');
   return result as { data: ArrayBuffer };
 });
-interface Pin { id: string; name: string; address: string; lat: number; lng: number }
 interface Props { lat?: number; lng?: number; locationName?: string; onBack?: () => void }
 const action = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold';
 
@@ -31,6 +31,7 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
   const [regions, setRegions] = useState(getRegions);
   const [regionId, setRegionId] = useState(() => getRegions().find(r => regionCovers(r, lat, lng))?.id || getRegions()[0]?.id || '');
   const [target, setTarget] = useState<Pin | null>(null);
+  const [savedSearch, setSavedSearch] = useState('');
   const [gps, setGps] = useState<{ lat: number; lng: number; accuracy: number } | null>(null);
   const [gpsActive, setGpsActive] = useState(false);
   const [gpsError, setGpsError] = useState('');
@@ -51,11 +52,12 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
   const controller = useRef<AbortController | null>(null);
   const watchId = useRef<number | null>(null);
   const region = regions.find(r => r.id === regionId) || null;
-  const pins = useMemo(() => {
-    const merged: Pin[] = favorites.map(f => ({ id: `fav-${f.placeId}`, name: f.name, address: f.address, lat: f.lat, lng: f.lng }));
-    saved.forEach(s => { if (!merged.some(p => p.name === s.name && distanceKm(p.lat, p.lng, s.lat, s.lng) < 0.05)) merged.push({ id: `loc-${s.id}`, name: s.name, address: s.full_address || '', lat: s.lat, lng: s.lng }); });
-    return merged.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180);
-  }, [favorites, saved]);
+  const pins = useMemo(() => offlineSavedPlaces(favorites, saved), [favorites, saved]);
+  const visiblePins = useMemo(() => {
+    const query = savedSearch.trim().toLowerCase();
+    return pins.filter(p => `${p.name} ${p.address} ${p.category}`.toLowerCase().includes(query))
+      .sort((a, b) => Number(regions.some(r => regionCovers(r, b.lat, b.lng))) - Number(regions.some(r => regionCovers(r, a.lat, a.lng))));
+  }, [pins, savedSearch, regions]);
 
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -108,7 +110,7 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
       const el = document.createElement('button');
       el.type = 'button'; el.title = p.name; el.setAttribute('aria-label', `Select ${p.name} on map`);
       el.textContent = '♥'; el.style.cssText = 'background:#DD3B49;color:white;border:2px solid white;border-radius:50%;width:32px;height:32px;font-size:18px;box-shadow:0 2px 6px #0005;cursor:pointer';
-      el.onclick = () => setTarget(p);
+      el.onclick = () => { setTarget(p); setName(p.name); map.flyTo({ center: [p.lng, p.lat], zoom: 15 }); };
       return new Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map);
     });
   }, [mapReady, pins, region]);
@@ -132,6 +134,11 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
       map.addLayer({ id: 'saved-direction', type: 'line', source: 'saved-direction', paint: { 'line-color': '#DD3B49', 'line-width': 3, 'line-dasharray': [2, 2] } });
     }
   }, [target, gps, mapReady, region]);
+  useEffect(() => {
+    if (mapReady && target && (!region || regionCovers(region, target.lat, target.lng))) {
+      mapRef.current?.flyTo({ center: [target.lng, target.lat], zoom: 15 });
+    }
+  }, [mapReady, target, regionId]);
   useEffect(() => () => { if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current); }, []);
 
   const startGps = () => {
@@ -204,8 +211,24 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
           <div className="flex items-start justify-between gap-2"><h2 className="min-w-0 font-bold [overflow-wrap:anywhere]">{target.name}</h2><button onClick={() => setTarget(null)} aria-label="Clear selected place" className="shrink-0 p-2"><X className="h-4 w-4" /></button></div>
           <p className="text-sm leading-6 text-muted-foreground [overflow-wrap:anywhere]">{target.address}</p>
           {gps && <p className="mt-2 flex items-center gap-2 text-sm font-semibold"><Navigation className="h-4 w-4 shrink-0" />{formatDistance(distanceKm(gps.lat, gps.lng, target.lat, target.lng))} {compassLabel(bearingDegrees(gps.lat, gps.lng, target.lat, target.lng))} · straight line</p>}
-          {outOfArea && <p className="mt-2 text-xs text-primary">This place is outside the selected download. Download an area around it below.</p>}
+          {!gpsActive && <button onClick={startGps} className={`${action} mt-2 bg-primary text-primary-foreground`}><Navigation className="h-4 w-4 shrink-0" />Start GPS guidance</button>}
+          {!regions.some(r => regionCovers(r, target.lat, target.lng)) && <p className="mt-2 text-xs text-primary">{online ? 'Download an area around this place before going offline.' : 'This place is saved, but its map area was not downloaded. GPS distance and direction still work; reconnect to download streets.'}</p>}
+          {outOfArea && <p className="mt-2 text-xs text-primary">This place is outside the selected download.</p>}
         </section>}
+        <section className="space-y-3" aria-label="Saved places">
+          <h2 className="font-bold">Saved places ({pins.length})</h2>
+          <p className="text-sm leading-6 text-muted-foreground">Your saved restaurants, attractions and account locations stay on this device. Choose one to view it on the map and use GPS without Wi-Fi or mobile data.</p>
+          {pins.length > 0 && <input aria-label="Search saved places" type="search" value={savedSearch} onChange={e => setSavedSearch(e.target.value)} placeholder="Search name, category or address" className="min-h-11 w-full rounded-xl border border-border bg-card px-3 text-sm" />}
+          {!pins.length && <p className="text-sm text-muted-foreground">Save a restaurant or place with its heart, or save a location in the location picker, before going offline.</p>}
+          {pins.length > 0 && !visiblePins.length && <p role="status" className="text-sm text-muted-foreground">No saved places match your search.</p>}
+          {visiblePins.map(p => {
+            const available = regions.some(r => regionCovers(r, p.lat, p.lng));
+            return <button key={p.id} onClick={() => { focusPin(p); setName(p.name); }} aria-label={`Guide me to ${p.name}`} aria-pressed={target?.id === p.id} className="flex min-h-11 w-full items-start gap-3 rounded-xl border border-border p-3 text-left aria-pressed:bg-muted">
+              <MapPin className="mt-1 h-5 w-5 shrink-0 text-primary" />
+              <span className="min-w-0 flex-1"><span className="block font-semibold leading-6 [overflow-wrap:anywhere]">{p.name}</span><span className="block text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">{p.category} · {p.address}</span><span className={`mt-1 block text-xs font-semibold leading-5 ${available ? 'text-kipita-green' : 'text-muted-foreground'}`}>{available ? 'Map available offline' : 'Saved · map area not downloaded'}</span></span>
+            </button>;
+          })}
+        </section>
         <section className="space-y-3">
           <h2 className="font-bold">Download an area</h2>
           <p className="text-xs leading-5 text-muted-foreground">Centered on {target?.name || locationName}. Choose a saved place below to download around it, or change your location in the app first.</p>
@@ -220,10 +243,7 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
           {!regions.length && <p className="text-sm text-muted-foreground">No areas downloaded yet.</p>}
           {regions.map(r => <div key={r.id} className="flex items-center gap-2 rounded-xl bg-muted p-2"><button disabled={!!progress} onClick={() => { setRegionId(r.id); setTarget(null); }} aria-pressed={r.id === regionId} className="min-h-11 min-w-0 flex-1 rounded-lg p-2 text-left aria-pressed:bg-card"><span className="block font-semibold [overflow-wrap:anywhere]">{r.name}</span><span className="text-xs text-muted-foreground">{r.tileCount} tiles · {formatBytes(r.bytes)} · {new Date(r.savedAt).toLocaleDateString()}</span></button><button onClick={() => remove(r)} disabled={!!progress || !!deleting} aria-label={`Delete downloaded map ${r.name}`} className={`${action} shrink-0 text-primary`}><Trash2 className="h-4 w-4" /></button></div>)}
         </section>
-        <section className="space-y-2"><h2 className="font-bold">Saved places ({pins.length})</h2><p className="text-xs leading-5 text-muted-foreground">Hearts saved on this device and your saved account locations. Select a place for GPS guidance.</p>
-          {!pins.length && <p className="text-sm text-muted-foreground">Save a place with its heart, or save a location in the location picker, before going offline.</p>}
-          {pins.map(p => <button key={p.id} onClick={() => { focusPin(p); setName(p.name); }} aria-label={`Guide me to ${p.name}`} className="flex min-h-11 w-full items-start gap-3 rounded-xl border border-border p-3 text-left"><MapPin className="mt-1 h-5 w-5 shrink-0 text-primary" /><span className="min-w-0"><span className="block font-semibold [overflow-wrap:anywhere]">{p.name}</span><span className="block text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">{p.address}</span><span className="text-xs text-muted-foreground">{regions.some(r => regionCovers(r, p.lat, p.lng)) ? 'In a downloaded area' : 'Not downloaded'}</span></span></button>)}
-        </section>
+
       </aside>
     </main>
   </div>;
