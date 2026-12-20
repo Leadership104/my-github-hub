@@ -14,4 +14,4 @@
 
 - Places category labels, result names, and profile greetings must wrap within flexible mobile layouts rather than truncate or shrink to tiny type. Why: complete words and names must remain readable on narrow phones.
 
-- Offline maps use a shared MapLibre viewer and device tile storage; the generated app-shell worker registers only on published, non-framed sites. Why: downloads must work without service without caching Lovable previews.
+- Offline maps use a shared MapLibre viewer and device tile storage; the generated app-shell worker registers only on published, non-framed sites. Use Terser for production minification. Why: downloads must work without service without caching previews, and esbuild double-minification breaks the map worker.
