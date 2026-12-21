@@ -1,3 +1,4 @@
+import { buildRoadGraph, type RoadGraph, type OsmElement } from './offlineRoadRouting';
 /**
  * Offline maps: a downloaded area is a set of map tiles kept on the device, so the map
  * still draws with no service. Tiles are keyed "z/x/y" and shared between areas.
@@ -21,6 +22,7 @@ export interface OfflineRegion {
   tileCount: number;
   bytes: number;
   savedAt: number;
+  roadsVersion?: number;
 }
 export type RegionArea = Pick<OfflineRegion, 'lat' | 'lng' | 'radiusKm'>;
 export interface DownloadProgress { done: number; total: number }
@@ -268,7 +270,7 @@ export async function downloadRegion(
   const haveTiles = await idbKeys('tiles');
   const missingTiles = keys.filter(k => !haveTiles.has(k));
   const missingAssets = assetJobs.filter(j => !haveAssets.has(j.key));
-  const total = missingTiles.length + missingAssets.length;
+  const total = missingTiles.length + missingAssets.length + 1;
   let done = 0;
   onProgress({ done, total });
 
@@ -298,8 +300,14 @@ export async function downloadRegion(
   bytes = 0;
   await runPool(keys, 12, async key => { bytes += (await idbGet<ArrayBuffer>('tiles', key))?.byteLength || 0; });
 
+  const graph = await fetchRoadGraph(area, signal);
+  if (signal?.aborted) throw new DOMException('Download cancelled', 'AbortError');
+  const id = `r-${Date.now()}`;
+  await idbPutMany('assets', [[`roads/${id}`, graph]]);
+  onProgress({ done: ++done, total });
+
   const region: OfflineRegion = {
-    id: `r-${Date.now()}`, name: area.name, lat: area.lat, lng: area.lng, radiusKm: area.radiusKm,
+    id, roadsVersion: 1, name: area.name, lat: area.lat, lng: area.lng, radiusKm: area.radiusKm,
     tileCount: keys.length, bytes, savedAt: Date.now(),
   };
   saveRegions([region, ...getRegions()]);
@@ -312,5 +320,36 @@ export async function deleteRegion(id: string): Promise<void> {
   if (!target) return;
   const remaining = all.filter(r => r.id !== id);
   await idbDeleteMany('tiles', tilesToDelete(target, remaining));
+  await idbDeleteMany('assets', [`roads/${id}`]);
   saveRegions(remaining);
+}
+
+/** Road topology is downloaded separately: display tiles are not a navigation graph. */
+async function fetchRoadGraph(area: RegionArea, signal?: AbortSignal): Promise<RoadGraph> {
+  const b = regionBounds(area);
+  const query = `[out:json][timeout:60];way["highway"](${b.south},${b.west},${b.north},${b.east})->.roads;rel(bw.roads)["type"="restriction"]->.restrictions;(.roads;.restrictions;>;);out body;`;
+  const response = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST', body: new URLSearchParams({ data: query }),
+    signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(90000)]),
+  });
+  if (!response.ok) throw new Error('Street download unavailable. Please retry while connected.');
+  const data: { elements?: OsmElement[]; remark?: string } = await response.json();
+  if (data.remark || !Array.isArray(data.elements)) throw new Error('Street download incomplete. Choose a smaller area or retry.');
+  if (data.elements.length > 200000) throw new Error('Too many streets. Choose a smaller area.');
+  const graph = buildRoadGraph(data.elements, b);
+  if (!graph.edges.length) throw new Error('No mapped roads in this area. Choose another area.');
+  return graph;
+}
+export async function getRoadGraph(id: string): Promise<RoadGraph | null> {
+  const graph = await idbGet<RoadGraph>('assets', `roads/${id}`);
+  return graph?.version === 1 && Array.isArray(graph.restrictions) ? graph : null;
+}
+/** Adds streets to older downloads without removing their existing map tiles. */
+export async function upgradeRegionRoads(id: string, signal?: AbortSignal): Promise<void> {
+  const area = getRegions().find(r => r.id === id);
+  if (!area) throw new Error('Downloaded area not found.');
+  const graph = await fetchRoadGraph(area, signal);
+  if (signal?.aborted) throw new DOMException('Download cancelled', 'AbortError');
+  await idbPutMany('assets', [[`roads/${id}`, graph]]);
+  saveRegions(getRegions().map(r => r.id === id ? { ...r, roadsVersion: 1 } : r));
 }

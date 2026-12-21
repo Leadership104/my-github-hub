@@ -15,3 +15,5 @@
 - Places category labels, result names, and profile greetings must wrap within flexible mobile layouts rather than truncate or shrink to tiny type. Why: complete words and names must remain readable on narrow phones.
 
 - Offline maps use a shared MapLibre viewer and device tile storage; the generated app-shell worker registers only on published, non-framed sites. Use Terser for production minification. Why: downloads must work without service without caching previews, and esbuild double-minification breaks the map worker.
+
+- Offline navigation uses downloaded OSM node/way topology for walking and driving, with mode access, one-way and node-turn restrictions; avoid unsupported conditional/via-way restrictions and never substitute straight-line routes. Why: display tiles do not encode safe road connections.

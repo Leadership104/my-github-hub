@@ -8,10 +8,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { useFavorites } from '@/lib/favorites';
 import { cacheSavedLocations, readCachedSavedLocations, type SavedLocation } from '@/lib/savedLocationsCache';
 import {
-  KM_PER_MILE, OFFLINE_PROTOCOL, bearingDegrees, compassLabel, deleteRegion, distanceKm, downloadRegion,
+  KM_PER_MILE, OFFLINE_PROTOCOL, deleteRegion, downloadRegion, getRoadGraph, upgradeRegionRoads,
   formatBytes, formatDistance, getOfflineStyle, getRegions, onRegionsChanged, readOfflineResource, regionBounds,
   regionCovers, tilesForRegion, type DownloadProgress, type OfflineRegion,
 } from '@/lib/offlineMap';
+import { routeOnRoads, type RoadGraph, type TravelMode } from '@/lib/offlineRoadRouting';
 import { offlineAppReady } from '@/lib/offlineApp';
 import { offlineSavedPlaces, type OfflineSavedPlace as Pin } from '@/lib/offlineSavedPlaces';
 
@@ -32,6 +33,11 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
   const [regionId, setRegionId] = useState(() => getRegions().find(r => regionCovers(r, lat, lng))?.id || getRegions()[0]?.id || '');
   const [target, setTarget] = useState<Pin | null>(null);
   const [savedSearch, setSavedSearch] = useState('');
+  const [mode, setMode] = useState<TravelMode>('walking');
+  const [roadData, setRoadData] = useState<{ id: string; graph: RoadGraph | null } | null>(null);
+  const [roadLoading, setRoadLoading] = useState(false);
+  const [upgradingRoads, setUpgradingRoads] = useState(false);
+  const [roadError, setRoadError] = useState('');
   const [gps, setGps] = useState<{ lat: number; lng: number; accuracy: number } | null>(null);
   const [gpsActive, setGpsActive] = useState(false);
   const [gpsError, setGpsError] = useState('');
@@ -52,6 +58,8 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
   const controller = useRef<AbortController | null>(null);
   const watchId = useRef<number | null>(null);
   const region = regions.find(r => r.id === regionId) || null;
+  const graph = roadData?.id === regionId ? roadData.graph : null;
+  const route = useMemo(() => graph && gps && target && region && gps.accuracy <= 80 && regionCovers(region, gps.lat, gps.lng) && regionCovers(region, target.lat, target.lng) ? routeOnRoads(graph, gps, target, mode) : null, [graph, gps, target, mode, region]);
   const pins = useMemo(() => offlineSavedPlaces(favorites, saved), [favorites, saved]);
   const visiblePins = useMemo(() => {
     const query = savedSearch.trim().toLowerCase();
@@ -76,6 +84,15 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
     });
     return () => { active = false; };
   }, [user?.id, online]);
+  useEffect(() => {
+    let active = true;
+    setRoadError(''); setRoadLoading(!!regionId);
+    if (!regionId) { setRoadData(null); return; }
+    getRoadGraph(regionId).then(graph => { if (active) setRoadData({ id: regionId, graph }); })
+      .catch(() => { if (active) { setRoadData({ id: regionId, graph: null }); setRoadError('Downloaded streets could not be read. Download streets for this area again.'); } })
+      .finally(() => { if (active) setRoadLoading(false); });
+    return () => { active = false; };
+  }, [regionId, styleRevision]);
   useEffect(() => {
     let cancelled = false;
     let map: Map | null = null;
@@ -126,14 +143,14 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map || !map.isStyleLoaded()) return;
-    const data: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: target && gps && (!region || (regionCovers(region, gps.lat, gps.lng) && regionCovers(region, target.lat, target.lng))) ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[gps.lng, gps.lat], [target.lng, target.lat]] } }] : [] };
+    const data: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: route ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.coordinates } }] : [] };
     const source = map.getSource('saved-direction') as { setData: (data: GeoJSON.FeatureCollection) => void } | undefined;
     if (source) source.setData(data);
     else {
       map.addSource('saved-direction', { type: 'geojson', data });
-      map.addLayer({ id: 'saved-direction', type: 'line', source: 'saved-direction', paint: { 'line-color': '#DD3B49', 'line-width': 3, 'line-dasharray': [2, 2] } });
+      map.addLayer({ id: 'saved-direction', type: 'line', source: 'saved-direction', paint: { 'line-color': '#DD3B49', 'line-width': 5 } });
     }
-  }, [target, gps, mapReady, region]);
+  }, [route, mapReady]);
   useEffect(() => {
     if (mapReady && target && (!region || regionCovers(region, target.lat, target.lng))) {
       mapRef.current?.flyTo({ center: [target.lng, target.lat], zoom: 15 });
@@ -169,11 +186,24 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
     try {
       const downloaded = await downloadRegion(area, setProgress, ctrl.signal);
       setRegionId(downloaded.id); setStyleRevision(v => v + 1);
-      setMessage('Map downloaded. Saved places inside this area are available without service.');
+      setMessage('Map and streets downloaded. Walking and driving routes are available without service.');
       setAppReady(await offlineAppReady());
     } catch (e) {
-      setError(ctrl.signal.aborted ? 'Download cancelled. Download again to resume.' : 'Download did not finish. Check your connection and device storage, then retry; completed tiles will be reused.');
+      setError(ctrl.signal.aborted ? 'Download cancelled. Download again to resume.' : e instanceof Error ? `${e.message} Download again while connected; completed map tiles will be reused.` : 'Download did not finish. Check your connection and device storage, then retry.');
     } finally { setProgress(null); controller.current = null; }
+  };
+  const upgradeRoads = async () => {
+    if (!region || !online || upgradingRoads || progress) return;
+    const ctrl = new AbortController(); controller.current = ctrl;
+    setUpgradingRoads(true); setError(''); setMessage('');
+    try { await upgradeRegionRoads(region.id, ctrl.signal); setStyleRevision(v => v + 1); setMessage('Streets saved for walking and driving routes without service.'); }
+    catch (e) { setError(ctrl.signal.aborted ? 'Street download cancelled. Your map is unchanged.' : e instanceof Error ? e.message : 'Street download failed. Reconnect and retry.'); }
+    finally { setUpgradingRoads(false); controller.current = null; }
+  };
+  const showRoute = () => {
+    if (!route || !mapRef.current) return;
+    const xs = route.coordinates.map(c => c[0]), ys = route.coordinates.map(c => c[1]);
+    mapRef.current.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 65, maxZoom: 16 });
   };
   const remove = async (r: OfflineRegion) => {
     setDeleting(r.id); setError('');
@@ -203,17 +233,38 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
         <button onClick={startGps} className={`${action} absolute bottom-10 right-3 bg-card shadow-lg`}><LocateFixed className="h-5 w-5 text-primary" />{gpsActive ? 'Stop GPS' : 'Use GPS'}</button>
       </section>
       <aside className="space-y-5 p-4 pb-10 lg:w-[380px] lg:shrink-0 lg:overflow-y-auto">
-        <p className="rounded-xl bg-muted p-3 text-sm leading-6">Maps and saved places stay on this device. Clearing browser storage removes downloads. GPS shows distance and direction without service. The dotted line is straight-line guidance, <strong>not a walking or driving route</strong>.</p>
+        <p className="rounded-xl bg-muted p-3 text-sm leading-6">Maps and saved places stay on this device. Clearing browser storage removes downloads. Walking and driving routes follow downloaded roads and paths, not a straight line. Keep GPS on for updated directions. Follow local signs and check the final entrance; offline maps cannot know live closures.</p>
         {!appReady && <p className="text-xs leading-5 text-muted-foreground">Full offline reopening is available on the published app at kipita.com after its offline files finish saving. Downloads can be checked here, but the editor preview cannot reopen without internet.</p>}
         {gpsError && <p role="alert" className="text-sm text-primary">{gpsError}</p>}
         {gps && <p className="text-xs text-muted-foreground">GPS accuracy: about {Math.round(gps.accuracy)} m{region && !regionCovers(region, gps.lat, gps.lng) ? ' · Your position is outside this downloaded area.' : ''}</p>}
         {target && <section className="rounded-xl border border-border p-3">
           <div className="flex items-start justify-between gap-2"><h2 className="min-w-0 font-bold [overflow-wrap:anywhere]">{target.name}</h2><button onClick={() => setTarget(null)} aria-label="Clear selected place" className="shrink-0 p-2"><X className="h-4 w-4" /></button></div>
           <p className="text-sm leading-6 text-muted-foreground [overflow-wrap:anywhere]">{target.address}</p>
-          {gps && <p className="mt-2 flex items-center gap-2 text-sm font-semibold"><Navigation className="h-4 w-4 shrink-0" />{formatDistance(distanceKm(gps.lat, gps.lng, target.lat, target.lng))} {compassLabel(bearingDegrees(gps.lat, gps.lng, target.lat, target.lng))} · straight line</p>}
+          <div className="mt-3 flex gap-2" role="group" aria-label="Navigation mode">
+            {(['walking', 'driving'] as const).map(m => <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m} className={`${action} flex-1 bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground`}>{m === 'walking' ? 'Walking' : 'Driving'}</button>)}
+          </div>
           {!gpsActive && <button onClick={startGps} className={`${action} mt-2 bg-primary text-primary-foreground`}><Navigation className="h-4 w-4 shrink-0" />Start GPS guidance</button>}
-          {!regions.some(r => regionCovers(r, target.lat, target.lng)) && <p className="mt-2 text-xs text-primary">{online ? 'Download an area around this place before going offline.' : 'This place is saved, but its map area was not downloaded. GPS distance and direction still work; reconnect to download streets.'}</p>}
+          {roadLoading && <p role="status" className="mt-2 text-sm">Loading downloaded streets…</p>}
+          {roadError && <p role="alert" className="mt-2 text-sm text-primary">{roadError}</p>}
+          {!roadLoading && !graph && <p role="status" className="mt-2 text-sm leading-6">{region ? 'This map needs its street download before road navigation can work.' : 'Download this place’s map area and streets before using offline navigation.'}</p>}
+          {graph && !gps && <p role="status" className="mt-2 text-sm">Start GPS to calculate a route along downloaded roads.</p>}
+          {graph && gps && !route && <p role="status" className="mt-2 text-sm leading-6">{gps.accuracy > 80 ? 'GPS accuracy is too low for road directions. Move outdoors and try again.' : region && !regionCovers(region, gps.lat, gps.lng) ? 'Your GPS position is outside this downloaded area. Download an area covering both you and this place.' : `No connected ${mode} route is available in the downloaded streets. Try a larger download or check the nearest accessible entrance. No straight-line route will be substituted.`}</p>}
+          {route && <div className="mt-3 space-y-2" aria-label="Road route">
+            <p className="font-semibold">{formatDistance(route.km)} · {mode === 'walking' ? 'Walking' : 'Driving'} via roads</p>
+            <button onClick={showRoute} className={`${action} bg-muted`}>Show full route</button>
+            {route.startGapKm > 0.015 && <p className="text-xs leading-5 text-muted-foreground">Your GPS position is {formatDistance(route.startGapKm)} from the route start. Check how to reach that road safely.</p>}
+            <ol aria-label="Road directions" className="space-y-2">
+              {route.steps.map((step, i) => <li key={i} className="rounded-lg bg-muted p-2 text-sm leading-6 [overflow-wrap:anywhere]"><span className="font-semibold">{i + 1}. {step.instruction}</span><span className="block text-xs text-muted-foreground">{formatDistance(step.km)}</span></li>)}
+            </ol>
+            <p className="text-xs leading-5 text-muted-foreground">Route ends at the nearest mapped {mode === 'driving' ? 'drivable road' : 'road or path'}{route.endGapKm > 0.015 ? `, ${formatDistance(route.endGapKm)} from the saved place` : ''}. Check the entrance{mode === 'driving' ? ' and parking' : ''}; final access is not mapped.</p>
+          </div>}
+          {!regions.some(r => regionCovers(r, target.lat, target.lng)) && <p className="mt-2 text-xs text-primary">{online ? 'Download an area around this place before going offline.' : 'This place is saved, but its map area was not downloaded. Reconnect to download its streets.'}</p>}
           {outOfArea && <p className="mt-2 text-xs text-primary">This place is outside the selected download.</p>}
+        </section>}
+        {region && !roadLoading && !graph && <section className="space-y-2 rounded-xl bg-muted p-3">
+          <h2 className="font-bold">Add road navigation</h2>
+          <p className="text-sm leading-6">Older downloads contain the map only. Save this area’s streets while connected to enable walking and driving routes.</p>
+          {upgradingRoads ? <><p role="status" className="text-sm">Downloading streets…</p><button onClick={() => controller.current?.abort()} className={`${action} bg-card`}>Cancel street download</button></> : <button onClick={upgradeRoads} disabled={!online || !!progress} className={`${action} bg-primary text-primary-foreground disabled:opacity-50`}>Download streets for this area</button>}
         </section>}
         <section className="space-y-3" aria-label="Saved places">
           <h2 className="font-bold">Saved places ({pins.length})</h2>
@@ -232,16 +283,16 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
         <section className="space-y-3">
           <h2 className="font-bold">Download an area</h2>
           <p className="text-xs leading-5 text-muted-foreground">Centered on {target?.name || locationName}. Choose a saved place below to download around it, or change your location in the app first.</p>
-          <label className="block text-sm font-semibold">Area name<input aria-label="Area name" value={name} onChange={e => setName(e.target.value)} disabled={!!progress} maxLength={100} className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 font-normal" /></label>
-          <label className="block text-sm font-semibold">Download radius<select aria-label="Download radius" value={miles} onChange={e => setMiles(Number(e.target.value))} disabled={!!progress} className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 font-normal"><option value={2}>2 miles · smaller download</option><option value={5}>5 miles</option><option value={10}>10 miles · more detail to save</option></select></label>
+          <label className="block text-sm font-semibold">Area name<input aria-label="Area name" value={name} onChange={e => setName(e.target.value)} disabled={!!progress || upgradingRoads} maxLength={100} className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 font-normal" /></label>
+          <label className="block text-sm font-semibold">Download radius<select aria-label="Download radius" value={miles} onChange={e => setMiles(Number(e.target.value))} disabled={!!progress || upgradingRoads} className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 font-normal"><option value={2}>2 miles · smaller download</option><option value={5}>5 miles</option><option value={10}>10 miles · more detail to save</option></select></label>
           <p className="text-xs text-muted-foreground">{tilesForRegion({ lat: target?.lat ?? lat, lng: target?.lng ?? lng, radiusKm: miles * KM_PER_MILE }).length} map tiles · Size varies by area. Keep this screen open until complete.</p>
-          {progress ? <div className="space-y-2"><progress aria-label="Map download progress" value={percent} max={100} className="w-full accent-primary" /><p role="status" className="text-sm">Downloading map… {percent}% ({progress.done}/{progress.total || '…'})</p><button onClick={() => controller.current?.abort()} className={`${action} bg-muted`}>Cancel download</button></div> : <button onClick={doDownload} disabled={!online || !!deleting} className={`${action} w-full bg-primary text-primary-foreground disabled:opacity-50`}><Download className="h-4 w-4" />Download map</button>}
+          {progress ? <div className="space-y-2"><progress aria-label="Map download progress" value={percent} max={100} className="w-full accent-primary" /><p role="status" className="text-sm">Downloading map and streets… {percent}% ({progress.done}/{progress.total || '…'})</p><button onClick={() => controller.current?.abort()} className={`${action} bg-muted`}>Cancel download</button></div> : <button onClick={doDownload} disabled={!online || !!deleting || upgradingRoads} className={`${action} w-full bg-primary text-primary-foreground disabled:opacity-50`}><Download className="h-4 w-4" />Download map</button>}
           {error && <p role="alert" className="text-sm leading-6 text-primary">{error}</p>}
           {message && <p role="status" className="text-sm leading-6 text-kipita-green">{message}</p>}
         </section>
         <section className="space-y-2"><h2 className="font-bold">Downloaded areas ({regions.length})</h2>
           {!regions.length && <p className="text-sm text-muted-foreground">No areas downloaded yet.</p>}
-          {regions.map(r => <div key={r.id} className="flex items-center gap-2 rounded-xl bg-muted p-2"><button disabled={!!progress} onClick={() => { setRegionId(r.id); setTarget(null); }} aria-pressed={r.id === regionId} className="min-h-11 min-w-0 flex-1 rounded-lg p-2 text-left aria-pressed:bg-card"><span className="block font-semibold [overflow-wrap:anywhere]">{r.name}</span><span className="text-xs text-muted-foreground">{r.tileCount} tiles · {formatBytes(r.bytes)} · {new Date(r.savedAt).toLocaleDateString()}</span></button><button onClick={() => remove(r)} disabled={!!progress || !!deleting} aria-label={`Delete downloaded map ${r.name}`} className={`${action} shrink-0 text-primary`}><Trash2 className="h-4 w-4" /></button></div>)}
+          {regions.map(r => <div key={r.id} className="flex items-center gap-2 rounded-xl bg-muted p-2"><button disabled={!!progress || upgradingRoads} onClick={() => { setRegionId(r.id); setTarget(null); }} aria-pressed={r.id === regionId} className="min-h-11 min-w-0 flex-1 rounded-lg p-2 text-left aria-pressed:bg-card"><span className="block font-semibold [overflow-wrap:anywhere]">{r.name}</span><span className="text-xs text-muted-foreground">{r.roadsVersion ? 'Road navigation ready' : 'Map only · add streets'} · {r.tileCount} tiles · {formatBytes(r.bytes)} · {new Date(r.savedAt).toLocaleDateString()}</span></button><button onClick={() => remove(r)} disabled={!!progress || !!deleting || upgradingRoads} aria-label={`Delete downloaded map ${r.name}`} className={`${action} shrink-0 text-primary`}><Trash2 className="h-4 w-4" /></button></div>)}
         </section>
 
       </aside>

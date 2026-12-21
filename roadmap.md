@@ -1,2 +1,4 @@
-- [x] Make saved restaurants and places prominent and searchable in offline maps, retaining them without service.
-- [x] Verify selection, map pins, GPS guidance, and downloaded-area switching on phone and desktop.
+- [ ] Save routable streets with downloaded maps and upgrade older downloads.
+- [ ] Replace straight-line guidance with offline road routes and directions.
+- [ ] Test connected streets, blocked paths, missing downloads, and offline GPS rerouting.
+- [ ] Support both walking and driving, including one-way streets and mapped turn restrictions.
