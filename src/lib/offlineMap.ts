@@ -308,7 +308,7 @@ export async function downloadRegion(
 
   const region: OfflineRegion = {
     id, roadsVersion: 1, name: area.name, lat: area.lat, lng: area.lng, radiusKm: area.radiusKm,
-    tileCount: keys.length, bytes, savedAt: Date.now(),
+    tileCount: keys.length, bytes: bytes + new TextEncoder().encode(JSON.stringify(graph)).byteLength, savedAt: Date.now(),
   };
   saveRegions([region, ...getRegions()]);
   return region;
@@ -327,13 +327,20 @@ export async function deleteRegion(id: string): Promise<void> {
 /** Road topology is downloaded separately: display tiles are not a navigation graph. */
 async function fetchRoadGraph(area: RegionArea, signal?: AbortSignal): Promise<RoadGraph> {
   const b = regionBounds(area);
-  const query = `[out:json][timeout:60];way["highway"](${b.south},${b.west},${b.north},${b.east})->.roads;rel(bw.roads)["type"="restriction"]->.restrictions;(.roads;.restrictions;>;);out body;`;
-  const response = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST', body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(90000)]),
-  });
-  if (!response.ok) throw new Error('Street download unavailable. Please retry while connected.');
-  const data: { elements?: OsmElement[]; remark?: string } = await response.json();
+  const query = `[out:json][timeout:60];way["highway"](${b.south},${b.west},${b.north},${b.east})->.roads;rel(bw.roads)["type"="restriction"]->.restrictions;(.roads;.restrictions;);(._;>;);out body;`;
+  let data: { elements?: OsmElement[]; remark?: string } | null = null;
+  // Both public endpoints permit app use. Only the area bounds are requested, not saved-place names or account data.
+  for (const endpoint of ['https://maps.vk.com/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) {
+    try {
+      const response = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`, {
+        signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(75000)]),
+      });
+      if (!response.ok) continue;
+      const result = await response.json();
+      if (!result.remark && Array.isArray(result.elements)) { data = result; break; }
+    } catch (e) { if (signal?.aborted) throw e; }
+  }
+  if (!data) throw new Error('Street service is temporarily unavailable. Your existing maps are unchanged; retry later while connected.');
   if (data.remark || !Array.isArray(data.elements)) throw new Error('Street download incomplete. Choose a smaller area or retry.');
   if (data.elements.length > 200000) throw new Error('Too many streets. Choose a smaller area.');
   const graph = buildRoadGraph(data.elements, b);

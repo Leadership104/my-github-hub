@@ -107,7 +107,7 @@ export function routeOnRoads(graph: RoadGraph, start: { lat: number; lng: number
   const adj = new Map<number, RoadEdge[]>();
   const add = (edge: RoadEdge) => { const list = adj.get(edge.from) || []; list.push(edge); adj.set(edge.from, list); };
   edges.forEach(add);
-  const onSegment = (edge: RoadEdge, snapped: typeof s) => edge.from === snapped.edge.from && edge.to === snapped.edge.to || edge.from === snapped.edge.to && edge.to === snapped.edge.from;
+  const onSegment = (edge: RoadEdge, snapped: typeof s) => edge.way === snapped.edge.way && (edge.from === snapped.edge.from && edge.to === snapped.edge.to || edge.from === snapped.edge.to && edge.to === snapped.edge.from);
   for (const edge of edges) {
     if (onSegment(edge, s)) {
       const dest = nodes.get(edge.to)!;
@@ -135,7 +135,14 @@ export function routeOnRoads(graph: RoadGraph, start: { lat: number; lng: number
     if (id === did) { finish = key; break; }
     for (const edge of adj.get(id) || []) {
       if (incoming) {
-        if (mode === 'driving' && edge.to === incoming.from) continue;
+        if (mode === 'driving') {
+          if (edge.to === incoming.from) continue;
+          if (incoming.km > 0.001 && edge.km > 0.001) {
+            const a = nodes.get(incoming.from)!, b = nodes.get(id)!, c = nodes.get(edge.to)!;
+            const angle = Math.abs(((bearingDegrees(b.lat, b.lng, c.lat, c.lng) - bearingDegrees(a.lat, a.lng, b.lat, b.lng) + 540) % 360) - 180);
+            if (angle > 165) continue;
+          }
+        }
         const rules = restrictionMap.get(`${id}:${incoming.way}`) || [];
         if (rules.some(r => !r.only && r.to === edge.way) || rules.some(r => r.only) && !rules.some(r => r.only && r.to === edge.way)) continue;
       }

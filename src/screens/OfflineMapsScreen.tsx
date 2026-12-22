@@ -142,7 +142,7 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
   }, [mapReady, gps]);
   useEffect(() => {
     const map = mapRef.current;
-    if (!mapReady || !map || !map.isStyleLoaded()) return;
+    if (!mapReady || !map) return;
     const data: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: route ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.coordinates } }] : [] };
     const source = map.getSource('saved-direction') as { setData: (data: GeoJSON.FeatureCollection) => void } | undefined;
     if (source) source.setData(data);
@@ -282,7 +282,7 @@ export default function OfflineMapsScreen({ lat = 40.7128, lng = -74.006, locati
         </section>
         <section className="space-y-3">
           <h2 className="font-bold">Download an area</h2>
-          <p className="text-xs leading-5 text-muted-foreground">Centered on {target?.name || locationName}. Choose a saved place below to download around it, or change your location in the app first.</p>
+          <p className="text-xs leading-5 text-muted-foreground">Centered on {target?.name || locationName}. Choose a saved place above to download around it, or change your location in the app first.</p>
           <label className="block text-sm font-semibold">Area name<input aria-label="Area name" value={name} onChange={e => setName(e.target.value)} disabled={!!progress || upgradingRoads} maxLength={100} className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 font-normal" /></label>
           <label className="block text-sm font-semibold">Download radius<select aria-label="Download radius" value={miles} onChange={e => setMiles(Number(e.target.value))} disabled={!!progress || upgradingRoads} className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 font-normal"><option value={2}>2 miles · smaller download</option><option value={5}>5 miles</option><option value={10}>10 miles · more detail to save</option></select></label>
           <p className="text-xs text-muted-foreground">{tilesForRegion({ lat: target?.lat ?? lat, lng: target?.lng ?? lng, radiusKm: miles * KM_PER_MILE }).length} map tiles · Size varies by area. Keep this screen open until complete.</p>
