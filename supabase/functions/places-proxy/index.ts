@@ -1,4 +1,5 @@
 import { createPhotoResolver } from "./photos.ts";
+import { GOOGLE_GEOCODE_URL, GOOGLE_PLACES_BASE, googleHeaders, googleSecrets } from "../_shared/googleMaps.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -7,7 +8,6 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const GOOGLE_KEY = () => Deno.env.get("GOOGLE_PLACES_API_KEY") || "";
 
 /* ── Field mask shared across search endpoints ── */
 const SEARCH_FIELDS = [
@@ -72,12 +72,12 @@ async function nearbySearch(
   };
 
   const res = await fetch(
-    "https://places.googleapis.com/v1/places:searchNearby",
+    `${GOOGLE_PLACES_BASE}/places:searchNearby`,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Goog-Api-Key": GOOGLE_KEY(),
+        ...googleHeaders(),
         "X-Goog-FieldMask": SEARCH_FIELDS,
       },
       body: JSON.stringify(body),
@@ -121,12 +121,12 @@ async function textSearch(query: string, lat?: number, lng?: number, radius = 12
   }
 
   const res = await fetch(
-    "https://places.googleapis.com/v1/places:searchText",
+    `${GOOGLE_PLACES_BASE}/places:searchText`,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Goog-Api-Key": GOOGLE_KEY(),
+        ...googleHeaders(),
         "X-Goog-FieldMask": SEARCH_FIELDS,
       },
       body: JSON.stringify(body),
@@ -145,10 +145,10 @@ async function textSearch(query: string, lat?: number, lng?: number, radius = 12
 /* ── Place Details (New) ── */
 async function placeDetails(placeId: string) {
   const res = await fetch(
-    `https://places.googleapis.com/v1/places/${placeId}`,
+    `${GOOGLE_PLACES_BASE}/places/${placeId}`,
     {
       headers: {
-        "X-Goog-Api-Key": GOOGLE_KEY(),
+        ...googleHeaders(),
         "X-Goog-FieldMask": DETAIL_FIELDS,
       },
     }
@@ -164,7 +164,7 @@ async function placeDetails(placeId: string) {
 }
 
 /* ── Photo URL builder ── */
-const photoUrl = createPhotoResolver(GOOGLE_KEY);
+const photoUrl = createPhotoResolver(GOOGLE_PLACES_BASE, googleHeaders, googleSecrets);
 
 /* ── Extract closing time from opening hours periods ── */
 function extractClosingTime(openingHours: any): string | null {
@@ -390,11 +390,11 @@ serve(async (req) => {
             locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius: r } },
             rankPreference: "DISTANCE",
           };
-          const res = await fetch("https://places.googleapis.com/v1/places:searchNearby", {
+          const res = await fetch(`${GOOGLE_PLACES_BASE}/places:searchNearby`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "X-Goog-Api-Key": GOOGLE_KEY(),
+              ...googleHeaders(),
               "X-Goog-FieldMask": SEARCH_FIELDS,
             },
             body: JSON.stringify(body),
@@ -413,8 +413,8 @@ serve(async (req) => {
       }
       case "geocode": {
         // Reverse geocode lat/lng to precise street address via Google Geocoding API.
-        const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${GOOGLE_KEY()}`;
-        const r = await fetch(url);
+        const url = `${GOOGLE_GEOCODE_URL}?latlng=${lat},${lng}`;
+        const r = await fetch(url, { headers: googleHeaders() });
         if (!r.ok) { result = { error: `geocode ${r.status}` }; break; }
         const data = await r.json();
         const first = (data.results || [])[0];

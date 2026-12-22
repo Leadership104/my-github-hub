@@ -17,3 +17,5 @@
 - Offline maps use a shared MapLibre viewer and device tile storage; the generated app-shell worker registers only on published, non-framed sites. Use Terser for production minification. Why: downloads must work without service without caching previews, and esbuild double-minification breaks the map worker.
 
 - Offline navigation uses downloaded OSM node/way topology for walking and driving, with mode access, one-way and node-turn restrictions; avoid unsupported conditional/via-way restrictions and never substitute straight-line routes. Why: display tiles do not encode safe road connections.
+
+- All backend Google Places and Geocoding calls go through the linked Google Maps connection via supabase/functions/_shared/googleMaps.ts, never a separately stored Google key. Why: one working credential path for every place lookup, kept server-side.

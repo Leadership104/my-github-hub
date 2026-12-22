@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { GOOGLE_PLACES_BASE, googleConfigured, googleHeaders } from "../_shared/googleMaps.ts";
 import { isBriefingRequest, requestCompleteReply } from "./completion.ts";
 
 const corsHeaders = {
@@ -8,7 +9,6 @@ const corsHeaders = {
 };
 
 const LOVABLE_API_KEY = () => Deno.env.get("LOVABLE_API_KEY") || "";
-const GOOGLE_PLACES_API_KEY = () => Deno.env.get("GOOGLE_PLACES_API_KEY") || "";
 const NASA_FIRMS_MAP_KEY = () => Deno.env.get("NASA_FIRMS_MAP_KEY") || "";
 const AI_GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
 
@@ -123,14 +123,13 @@ function haversineMi(lat1: number, lng1: number, lat2: number, lng2: number): nu
 }
 
 async function fetchNearbyPlaces(lat: number, lng: number, type: string, max = 5, radius = 16000): Promise<PlaceChip[]> {
-  const key = GOOGLE_PLACES_API_KEY();
-  if (!key) return [];
+  if (!googleConfigured()) return [];
   try {
-    const resp = await fetch("https://places.googleapis.com/v1/places:searchNearby", {
+    const resp = await fetch(`${GOOGLE_PLACES_BASE}/places:searchNearby`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Goog-Api-Key": key,
+        ...googleHeaders(),
         "X-Goog-FieldMask":
           "places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.primaryTypeDisplayName,places.currentOpeningHours.openNow,places.businessStatus,places.editorialSummary,places.location,places.googleMapsUri,places.priceLevel,places.photos",
       },
@@ -230,14 +229,13 @@ function extractSpecificPlaceQueries(message: string): string[] {
 }
 
 async function fetchTextPlaces(query: string, lat: number, lng: number, radius = 16000, max = 5): Promise<PlaceChip[]> {
-  const key = GOOGLE_PLACES_API_KEY();
-  if (!key || !query.trim()) return [];
+  if (!googleConfigured() || !query.trim()) return [];
   try {
-    const resp = await fetch("https://places.googleapis.com/v1/places:searchText", {
+    const resp = await fetch(`${GOOGLE_PLACES_BASE}/places:searchText`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Goog-Api-Key": key,
+        ...googleHeaders(),
         "X-Goog-FieldMask":
           "places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.primaryTypeDisplayName,places.currentOpeningHours.openNow,places.businessStatus,places.editorialSummary,places.location,places.googleMapsUri,places.priceLevel,places.photos",
       },
@@ -292,17 +290,16 @@ function detectIdentifyQuery(message: string): boolean {
 
 /* ── Identify current place: ultra-tight progressive nearby search ── */
 async function fetchIdentifyPlace(lat: number, lng: number): Promise<PlaceChip[]> {
-  const key = GOOGLE_PLACES_API_KEY();
-  if (!key) return [];
+  if (!googleConfigured()) return [];
   const radii = [30, 80, 150, 300];
   const foodTypes = ["restaurant", "cafe", "bar", "bakery", "meal_takeaway"];
   for (const radius of radii) {
     try {
-      const resp = await fetch("https://places.googleapis.com/v1/places:searchNearby", {
+      const resp = await fetch(`${GOOGLE_PLACES_BASE}/places:searchNearby`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Goog-Api-Key": key,
+          ...googleHeaders(),
           "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.primaryTypeDisplayName,places.currentOpeningHours.openNow,places.editorialSummary,places.location,places.googleMapsUri,places.priceLevel,places.photos",
         },
         body: JSON.stringify({
