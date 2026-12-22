@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import type { ChatMessage, Trip, Booking, TabId } from '../types';
 import { DESTINATIONS } from '../data';
 import { supabase } from '../integrations/supabase/client';
+import { FunctionsHttpError } from '@supabase/supabase-js';
 
 function extractDestFromMsg(msg: string) {
   const known = DESTINATIONS.find(d => msg.toLowerCase().includes(d.city.toLowerCase()));
@@ -719,11 +720,15 @@ export default function AIScreen({
         const days = parseInt(text.match(/(\d+)\s*days?/i)?.[1] || '7');
         setLastTrip({ dest, country: knownDest?.country || '', days });
       }
-    } catch {
+    } catch (err) {
+      // Only blame the connection when the request never got an answer.
+      const status = err instanceof FunctionsHttpError ? (err.context as Response)?.status : 0;
       setMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         role: 'ai',
-        text: '⚠️ Having trouble connecting right now. Check your connection and try again.',
+        text: status === 429 ? '⚠️ The assistant is busy right now. Please try again in a moment.'
+          : status ? '⚠️ The assistant is temporarily unavailable. Your connection is fine — please try again later.'
+          : '⚠️ Having trouble connecting right now. Check your connection and try again.',
         timestamp: Date.now(),
       }]);
     } finally {

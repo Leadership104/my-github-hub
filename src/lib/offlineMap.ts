@@ -90,6 +90,29 @@ export function formatBytes(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+/* ── Where Offline maps was last opened from, so a reload keeps the same area ── */
+const ORIGIN_KEY = 'kip_offline_map_origin';
+export const OFFLINE_MAP_PARAM = 'offline-map';
+export interface OfflineMapOrigin { lat: number; lng: number; locationName: string }
+export function parseOfflineMapOrigin(raw: string | null): OfflineMapOrigin | null {
+  try {
+    const o = JSON.parse(raw || 'null');
+    if (!o || typeof o.lat !== 'number' || typeof o.lng !== 'number' || !Number.isFinite(o.lat) || !Number.isFinite(o.lng)) return null;
+    if (Math.abs(o.lat) > 90 || Math.abs(o.lng) > 180) return null;
+    return { lat: o.lat, lng: o.lng, locationName: typeof o.locationName === 'string' && o.locationName.trim() ? o.locationName : 'Selected area' };
+  } catch { return null; }
+}
+export function saveOfflineMapOrigin(origin: OfflineMapOrigin) {
+  try { localStorage.setItem(ORIGIN_KEY, JSON.stringify(origin)); } catch { /* storage unavailable */ }
+}
+export function readOfflineMapOrigin(): OfflineMapOrigin | null {
+  try { return parseOfflineMapOrigin(localStorage.getItem(ORIGIN_KEY)); } catch { return null; }
+}
+/** Removes the Offline maps marker from the address bar without reloading the page. */
+export function clearOfflineMapUrl() {
+  const url = new URL(location.href); url.searchParams.delete(OFFLINE_MAP_PARAM); history.replaceState(null, '', url);
+}
+
 /* ── Downloaded areas list ── */
 export function getRegions(): OfflineRegion[] {
   try {

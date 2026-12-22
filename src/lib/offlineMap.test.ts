@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { expect, test } from 'bun:test';
-import { KM_PER_MILE, buildOfflineStyle, compassLabel, bearingDegrees, regionCovers, tilesForRegion, tilesToDelete } from './offlineMap';
+import { KM_PER_MILE, buildOfflineStyle, compassLabel, bearingDegrees, regionCovers, tilesForRegion, tilesToDelete, parseOfflineMapOrigin } from './offlineMap';
 
 const alexandria = { lat: 38.8048, lng: -77.0469, radiusKm: 10 * KM_PER_MILE };
 const bali = { lat: -8.65, lng: 115.13, radiusKm: 10 * KM_PER_MILE };
@@ -57,4 +57,13 @@ test('joined street pieces keep one copy of each element and never drop a gate t
   ]);
   expect(merged).toHaveLength(2);
   expect(merged.find(e => e.type === 'node')?.tags).toEqual({ barrier: 'gate' });
+});
+
+test('a reload reopens Offline maps on the saved area, and ignores a broken saved area', () => {
+  expect(parseOfflineMapOrigin(JSON.stringify({ lat: 38.6246, lng: -76.9391, locationName: 'Waldorf' }))).toEqual({ lat: 38.6246, lng: -76.9391, locationName: 'Waldorf' });
+  expect(parseOfflineMapOrigin(JSON.stringify({ lat: 38.6, lng: -76.9 }))?.locationName).toBe('Selected area');
+  expect(parseOfflineMapOrigin(null)).toBeNull();
+  expect(parseOfflineMapOrigin('not json')).toBeNull();
+  expect(parseOfflineMapOrigin(JSON.stringify({ lat: 'x', lng: 2 }))).toBeNull();
+  expect(parseOfflineMapOrigin(JSON.stringify({ lat: 120, lng: 2 }))).toBeNull();
 });
