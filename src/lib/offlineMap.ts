@@ -325,25 +325,72 @@ export async function deleteRegion(id: string): Promise<void> {
 }
 
 /** Road topology is downloaded separately: display tiles are not a navigation graph. */
-async function fetchRoadGraph(area: RegionArea, signal?: AbortSignal): Promise<RoadGraph> {
-  const b = regionBounds(area);
-  const query = `[out:json][timeout:60];way["highway"](${b.south},${b.west},${b.north},${b.east})->.roads;rel(bw.roads)["type"="restriction"]->.restrictions;(.roads;.restrictions;);(._;>;);out body;`;
-  let data: { elements?: OsmElement[]; remark?: string } | null = null;
-  // Both public endpoints permit app use. Only the area bounds are requested, not saved-place names or account data.
-  for (const endpoint of ['https://maps.vk.com/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) {
+const ROAD_CHUNK_KM = 8;
+const ROAD_SERVICES = [
+  'https://overpass.openstreetmap.fr/api/interpreter',
+  'https://maps.vk.com/osm/tools/overpass/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+];
+type Bounds = ReturnType<typeof regionBounds>;
+
+/** Splits an area into small boxes so each street request stays quick enough for busy public servers. */
+export function roadChunks(b: Bounds, chunkKm = ROAD_CHUNK_KM): Bounds[] {
+  const midLat = (b.south + b.north) / 2;
+  const rows = Math.max(1, Math.ceil(((b.north - b.south) * 110.574) / chunkKm));
+  const cols = Math.max(1, Math.ceil(((b.east - b.west) * 111.32 * Math.max(0.05, Math.cos((midLat * Math.PI) / 180))) / chunkKm));
+  const dLat = (b.north - b.south) / rows, dLng = (b.east - b.west) / cols;
+  const out: Bounds[] = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    out.push({ ...b, south: b.south + r * dLat, north: b.south + (r + 1) * dLat, west: b.west + c * dLng, east: b.west + (c + 1) * dLng });
+  }
+  return out;
+}
+
+/** Joins street pieces, keeping one copy of each element and never losing its tags (gates, one-way, access). */
+export function mergeOsmElements(parts: OsmElement[][]): OsmElement[] {
+  const seen = new Map<string, OsmElement>();
+  for (const part of parts) for (const e of part) {
+    const key = `${e.type}/${e.id}`, old = seen.get(key);
+    if (!old || (!old.tags && e.tags)) seen.set(key, e);
+  }
+  return [...seen.values()];
+}
+
+let lastGoodService = 0; // Start each piece with the service that last answered.
+async function fetchRoadChunk(b: Bounds, signal?: AbortSignal): Promise<OsmElement[]> {
+  const box = `${b.south},${b.west},${b.north},${b.east}`;
+  // Streets and turn rules with full details; points only need positions, except barriers such as gates.
+  const query = `[out:json][timeout:60];way["highway"](${box})->.r;rel(bw.r)["type"="restriction"]->.x;(.r;way(r.x);)->.w;(.w;.x;);out body qt;node(w.w)->.n;.n out skel qt;node.n["barrier"];out body qt;`;
+  // Public street services are often busy, so each piece tries every service, then waits and tries again.
+  // Only the area bounds are requested, not saved-place names or account data.
+  for (let attempt = 0; attempt < ROAD_SERVICES.length * 2; attempt++) {
+    if (signal?.aborted) throw new DOMException('Download cancelled', 'AbortError');
+    if (attempt === ROAD_SERVICES.length) await new Promise(resolve => setTimeout(resolve, 4000));
+    const index = (lastGoodService + attempt) % ROAD_SERVICES.length, endpoint = ROAD_SERVICES[index];
     try {
       const response = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`, {
-        signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(75000)]),
+        signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(45000)]),
       });
       if (!response.ok) continue;
       const result = await response.json();
-      if (!result.remark && Array.isArray(result.elements)) { data = result; break; }
+      if (!result.remark && Array.isArray(result.elements)) { lastGoodService = index; return result.elements; }
     } catch (e) { if (signal?.aborted) throw e; }
   }
-  if (!data) throw new Error('Street service is temporarily unavailable. Your existing maps are unchanged; retry later while connected.');
-  if (data.remark || !Array.isArray(data.elements)) throw new Error('Street download incomplete. Choose a smaller area or retry.');
-  if (data.elements.length > 200000) throw new Error('Too many streets. Choose a smaller area.');
-  const graph = buildRoadGraph(data.elements, b);
+  throw new Error('Street service is temporarily unavailable. Your existing maps are unchanged; retry later while connected.');
+}
+
+export async function fetchRoadGraph(area: RegionArea, signal?: AbortSignal): Promise<RoadGraph> {
+  const b = regionBounds(area);
+  const chunks = roadChunks(b);
+  const parts: OsmElement[][] = new Array(chunks.length);
+  await runPool(chunks.map((_, i) => i), 2, async (i) => {
+    parts[i] = await fetchRoadChunk(chunks[i], signal);
+  });
+  const elements = mergeOsmElements(parts);
+  if (elements.length > 600000) throw new Error('Too many streets. Choose a smaller area.');
+  const graph = buildRoadGraph(elements, b);
   if (!graph.edges.length) throw new Error('No mapped roads in this area. Choose another area.');
   return graph;
 }

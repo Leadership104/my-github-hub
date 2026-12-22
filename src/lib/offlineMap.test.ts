@@ -37,3 +37,24 @@ test('direction to a saved place reads as a compass point', () => {
   expect(compassLabel(bearingDegrees(38.8, -77.05, 38.9, -77.05))).toBe('north');
   expect(compassLabel(bearingDegrees(38.8, -77.05, 38.8, -77.2))).toBe('west');
 });
+
+import { mergeOsmElements, roadChunks, regionBounds as boundsFor } from './offlineMap';
+test('street downloads are split into small pieces that cover the whole area exactly', () => {
+  const b = boundsFor({ lat: 38.628, lng: -76.973, radiusKm: 16.09 });
+  const chunks = roadChunks(b);
+  expect(chunks.length).toBeGreaterThan(4);
+  expect(Math.min(...chunks.map(c => c.south))).toBeCloseTo(b.south, 9);
+  expect(Math.max(...chunks.map(c => c.north))).toBeCloseTo(b.north, 9);
+  expect(Math.min(...chunks.map(c => c.west))).toBeCloseTo(b.west, 9);
+  expect(Math.max(...chunks.map(c => c.east))).toBeCloseTo(b.east, 9);
+  for (const c of chunks) expect((c.north - c.south) * 110.574).toBeLessThanOrEqual(8.001);
+  expect(roadChunks(boundsFor({ lat: 38.628, lng: -76.973, radiusKm: 3.2 }))).toHaveLength(1);
+});
+test('joined street pieces keep one copy of each element and never drop a gate tag', () => {
+  const merged = mergeOsmElements([
+    [{ type: 'node', id: 1, lat: 1, lon: 1 }, { type: 'way', id: 1, nodes: [1, 2], tags: { highway: 'residential' } }],
+    [{ type: 'node', id: 1, lat: 1, lon: 1, tags: { barrier: 'gate' } }, { type: 'way', id: 1, nodes: [1, 2], tags: { highway: 'residential' } }],
+  ]);
+  expect(merged).toHaveLength(2);
+  expect(merged.find(e => e.type === 'node')?.tags).toEqual({ barrier: 'gate' });
+});
