@@ -71,7 +71,7 @@ async function nearbySearch(
     },
   };
 
-  const res = await fetch(
+  const res = await googleFetch(
     `${GOOGLE_PLACES_BASE}/places:searchNearby`,
     {
       method: "POST",
@@ -120,7 +120,7 @@ async function textSearch(query: string, lat?: number, lng?: number, radius = 12
     }
   }
 
-  const res = await fetch(
+  const res = await googleFetch(
     `${GOOGLE_PLACES_BASE}/places:searchText`,
     {
       method: "POST",
@@ -144,7 +144,7 @@ async function textSearch(query: string, lat?: number, lng?: number, radius = 12
 
 /* ── Place Details (New) ── */
 async function placeDetails(placeId: string) {
-  const res = await fetch(
+  const res = await googleFetch(
     `${GOOGLE_PLACES_BASE}/places/${placeId}`,
     {
       headers: {
