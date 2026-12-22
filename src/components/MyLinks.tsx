@@ -92,8 +92,8 @@ export default function MyLinks() {
           </div>
         ))}
         {user ? (
-          <Button variant="outline" disabled={busy} onClick={() => openEditor('new')} className="min-h-20 flex-col border-dashed text-muted-foreground">
-            <Plus className="h-5 w-5" />Add link
+          <Button variant="outline" disabled={busy} onClick={() => openEditor('new')} className="min-h-11 self-start flex-row border-dashed text-muted-foreground">
+            <Plus className="h-4 w-4 shrink-0" />Add link
           </Button>
         ) : <div className="col-span-full text-xs text-muted-foreground">Sign in to add your own links.</div>}
       </div>

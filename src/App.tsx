@@ -1066,14 +1066,14 @@ export default function App() {
       </main>
 
       {/* Bottom Nav — bubbly motion */}
-      <nav className="h-[84px] glass border-t border-white/40 shadow-[0_-4px_24px_rgba(0,0,0,.06)] flex items-stretch flex-shrink-0 z-[100] overflow-x-auto scrollbar-hide"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <nav aria-label="Main navigation" className="glass border-t border-border shadow-[0_-4px_24px_rgba(0,0,0,.06)] flex items-stretch flex-shrink-0 z-[100]"
+        style={{ minHeight: 'calc(72px + env(safe-area-inset-bottom, 0px))', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         {NAV_ITEMS.map(item => {
           const active = tab === item.id;
           return (
             <button key={item.id} onClick={() => switchTab(item.id)}
               data-tour={`nav-${item.id}`}
-              className={`flex-1 min-w-[60px] flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+              className={`flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-2.5 px-1.5 text-xs font-bold transition-colors ${
                 active ? 'text-kipita-red' : 'text-muted-foreground'
               }`}>
               <span
@@ -1084,7 +1084,7 @@ export default function App() {
               >
                 {item.icon}
               </span>
-              {NAV_LABELS[item.id] ?? item.label}
+              <span className="text-center leading-5 whitespace-normal">{NAV_LABELS[item.id] ?? item.label}</span>
             </button>
           );
         })}
