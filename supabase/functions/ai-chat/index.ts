@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { GOOGLE_PLACES_BASE, googleConfigured, googleHeaders } from "../_shared/googleMaps.ts";
+import { GOOGLE_PLACES_BASE, googleConfigured, googleHeaders, googleFetch } from "../_shared/googleMaps.ts";
 import { isBriefingRequest, requestCompleteReply } from "./completion.ts";
 
 const corsHeaders = {
@@ -125,7 +125,7 @@ function haversineMi(lat1: number, lng1: number, lat2: number, lng2: number): nu
 async function fetchNearbyPlaces(lat: number, lng: number, type: string, max = 5, radius = 16000): Promise<PlaceChip[]> {
   if (!googleConfigured()) return [];
   try {
-    const resp = await fetch(`${GOOGLE_PLACES_BASE}/places:searchNearby`, {
+    const resp = await googleFetch(`${GOOGLE_PLACES_BASE}/places:searchNearby`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -231,7 +231,7 @@ function extractSpecificPlaceQueries(message: string): string[] {
 async function fetchTextPlaces(query: string, lat: number, lng: number, radius = 16000, max = 5): Promise<PlaceChip[]> {
   if (!googleConfigured() || !query.trim()) return [];
   try {
-    const resp = await fetch(`${GOOGLE_PLACES_BASE}/places:searchText`, {
+    const resp = await googleFetch(`${GOOGLE_PLACES_BASE}/places:searchText`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -295,7 +295,7 @@ async function fetchIdentifyPlace(lat: number, lng: number): Promise<PlaceChip[]
   const foodTypes = ["restaurant", "cafe", "bar", "bakery", "meal_takeaway"];
   for (const radius of radii) {
     try {
-      const resp = await fetch(`${GOOGLE_PLACES_BASE}/places:searchNearby`, {
+      const resp = await googleFetch(`${GOOGLE_PLACES_BASE}/places:searchNearby`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

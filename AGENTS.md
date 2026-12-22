@@ -18,4 +18,4 @@
 
 - Offline navigation uses downloaded OSM node/way topology for walking and driving, with mode access, one-way and node-turn restrictions; avoid unsupported conditional/via-way restrictions and never substitute straight-line routes. Why: display tiles do not encode safe road connections.
 
-- All backend Google Places and Geocoding calls go through the linked Google Maps connection via supabase/functions/_shared/googleMaps.ts, never a separately stored Google key. Why: one working credential path for every place lookup, kept server-side.
+- All backend Google Places and Geocoding calls use supabase/functions/_shared/googleMaps.ts, preferring GOOGLE_PLACES_API_KEY and using the linked connection only as backup. Why: honor the owner's credential priority while keeping credentials server-side and place searches available.

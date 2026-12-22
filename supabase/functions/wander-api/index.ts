@@ -2,7 +2,7 @@
 // local conditions (Open-Meteo + Nominatim), geocoding, official advisories and US crime rates.
 // Guests may call it; keys stay server-side.
 import { iso3 } from "./iso3.ts";
-import { GOOGLE_PLACES_BASE, googleHeaders } from "../_shared/googleMaps.ts";
+import { GOOGLE_PLACES_BASE, googleHeaders, googleFetch } from "../_shared/googleMaps.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -14,7 +14,7 @@ const UA = { "User-Agent": "Kipita/2.0 (wildfiredata.com)" };
 async function g(path: string, init: RequestInit & { mask?: string } = {}) {
   const headers = googleHeaders({ "Content-Type": "application/json" });
   if (init.mask) headers["X-Goog-FieldMask"] = init.mask;
-  const r = await fetch(`${GOOGLE_PLACES_BASE}${path}`, { ...init, headers });
+  const r = await googleFetch(`${GOOGLE_PLACES_BASE}${path}`, { ...init, headers });
   if (!r.ok) { console.error("places", r.status, await r.text()); throw new Error(`Places ${r.status}`); }
   return r.json();
 }

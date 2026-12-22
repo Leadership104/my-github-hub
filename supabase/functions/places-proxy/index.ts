@@ -1,5 +1,5 @@
 import { createPhotoResolver } from "./photos.ts";
-import { GOOGLE_GEOCODE_URL, GOOGLE_PLACES_BASE, googleHeaders, googleSecrets } from "../_shared/googleMaps.ts";
+import { GOOGLE_GEOCODE_URL, GOOGLE_PLACES_BASE, googleHeaders, googleSecrets, googleFetch } from "../_shared/googleMaps.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -164,7 +164,7 @@ async function placeDetails(placeId: string) {
 }
 
 /* ── Photo URL builder ── */
-const photoUrl = createPhotoResolver(GOOGLE_PLACES_BASE, googleHeaders, googleSecrets);
+const photoUrl = createPhotoResolver(GOOGLE_PLACES_BASE, googleHeaders, googleSecrets, googleFetch);
 
 /* ── Extract closing time from opening hours periods ── */
 function extractClosingTime(openingHours: any): string | null {
@@ -390,7 +390,7 @@ serve(async (req) => {
             locationRestriction: { circle: { center: { latitude: lat, longitude: lng }, radius: r } },
             rankPreference: "DISTANCE",
           };
-          const res = await fetch(`${GOOGLE_PLACES_BASE}/places:searchNearby`, {
+          const res = await googleFetch(`${GOOGLE_PLACES_BASE}/places:searchNearby`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -414,7 +414,7 @@ serve(async (req) => {
       case "geocode": {
         // Reverse geocode lat/lng to precise street address via Google Geocoding API.
         const url = `${GOOGLE_GEOCODE_URL}?latlng=${lat},${lng}`;
-        const r = await fetch(url, { headers: googleHeaders() });
+        const r = await googleFetch(url, { headers: googleHeaders() });
         if (!r.ok) { result = { error: `geocode ${r.status}` }; break; }
         const data = await r.json();
         const first = (data.results || [])[0];
